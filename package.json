@@ -97,7 +97,6 @@
   },
   "dependencies": {
     "@electron/notarize": "^3.0.0",
-    "@supabase/supabase-js": "^2.103.3",
     "apexcharts": "^5.10.6",
     "bwip-js": "^4.9.2",
     "electron-debug": "^4.1.0",

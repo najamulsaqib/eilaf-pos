@@ -5,6 +5,9 @@ import ReactApexChart from 'react-apexcharts';
 import type { ApexOptions } from 'apexcharts';
 import {
   PrinterIcon,
+  DocumentIcon,
+  ReceiptPercentIcon,
+  ArrowUpTrayIcon,
   ChartBarIcon,
   TableCellsIcon,
   BanknotesIcon,
@@ -13,12 +16,14 @@ import {
 } from '@heroicons/react/24/outline';
 import AppLayout from '@components/layout/AppLayout';
 import Button from '@components/ui/Button';
+import Modal from '@components/ui/Modal';
 import TabBar from '@components/ui/TabBar';
 import LoadingSpinner from '@components/common/LoadingSpinner';
 import StatCard from '@components/common/StatCard';
 import { reportsApi, printApi } from '@services/db';
 
 type Tab = 'charts' | 'report';
+type PrintFormat = 'a4' | 'receipt';
 
 function fmt(n: number) {
   return `Rs ${n.toLocaleString()}`;
@@ -101,12 +106,14 @@ function isDarkMode(): boolean {
 
 export default function ReportsPage() {
   const { t } = useTranslation();
-  const [from, setFrom] = useState(firstOfMonth);
+  const [from, setFrom] = useState(() => daysAgo(6));
   const [to, setTo] = useState(today);
   const [activeTab, setActiveTab] = useState<Tab>('charts');
   const [data, setData] = useState<IReportSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [printing, setPrinting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportFormat, setExportFormat] = useState<PrintFormat>('a4');
 
   // Chart base config — computed inside component so CSS vars are available
   const BASE_CHART: ApexOptions = {
@@ -137,10 +144,11 @@ export default function ReportsPage() {
   }, [load]);
 
   const handlePrint = async () => {
-    if (!data) return;
+    if (!data || printing) return;
     setPrinting(true);
     try {
-      await printApi.report(data);
+      await printApi.report(data, exportFormat);
+      setExportOpen(false);
       toast.success(t('reports.printed'));
     } catch {
       toast.error(t('common.error'));
@@ -358,12 +366,12 @@ export default function ReportsPage() {
           <div className="flex-1" />
           <Button
             variant="secondary"
-            icon={PrinterIcon}
-            busy={printing}
-            onClick={handlePrint}
+            icon={ArrowUpTrayIcon}
+            disabled={!data}
+            onClick={() => setExportOpen(true)}
             size="sm"
           >
-            {t('reports.print')}
+            {t('reports.export')}
           </Button>
         </div>
 
@@ -636,6 +644,76 @@ export default function ReportsPage() {
           </div>
         )}
       </div>
+      <Modal
+        isOpen={exportOpen}
+        onClose={() => !printing && setExportOpen(false)}
+        title={t('reports.exportTitle')}
+        description={t('reports.exportDesc')}
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => setExportOpen(false)}
+              disabled={printing}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button icon={PrinterIcon} busy={printing} onClick={handlePrint}>
+              {t('reports.exportConfirm')}
+            </Button>
+          </div>
+        }
+      >
+        <div className="grid grid-cols-2 gap-3">
+          {(
+            [
+              {
+                id: 'a4',
+                icon: DocumentIcon,
+                label: t('reports.layoutA4'),
+                hint: t('reports.layoutA4Hint'),
+              },
+              {
+                id: 'receipt',
+                icon: ReceiptPercentIcon,
+                label: t('reports.layoutReceipt'),
+                hint: t('reports.layoutReceiptHint'),
+              },
+            ] as const
+          ).map(({ id, icon: Icon, label, hint }) => {
+            const active = exportFormat === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setExportFormat(id)}
+                className={`rounded-xl border-2 p-4 transition-all cursor-pointer flex flex-col items-center gap-2 text-center ${
+                  active
+                    ? 'border-primary-500 bg-primary-50'
+                    : 'border-edge hover:border-edge-strong'
+                }`}
+              >
+                <div
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                    active ? 'bg-primary-100' : 'bg-surface-muted'
+                  }`}
+                >
+                  <Icon
+                    className={`w-5 h-5 ${active ? 'text-primary-600' : 'text-ink-ghost'}`}
+                  />
+                </div>
+                <p
+                  className={`text-sm font-semibold ${active ? 'text-primary-600' : 'text-ink'}`}
+                >
+                  {label}
+                </p>
+                <p className="text-xs text-ink-faint">{hint}</p>
+              </button>
+            );
+          })}
+        </div>
+      </Modal>
     </AppLayout>
   );
 }

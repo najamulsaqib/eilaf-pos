@@ -10,8 +10,8 @@ Configuration for AI-assisted development on the eilaf-pos project. This folder 
 .github/copilot/
   skills/
     react.md         — All UI components (full prop APIs) + React hooks patterns
-    data-layer.md    — camelCase convention, mapRow, toSnakeCase, auth context
-    supabase.md      — Database queries, mutations, real-time, React Query
+    data-layer.md    — camelCase convention, mapRow, toSnakeCase
+    auth.md          — Offline PIN lock (no online sign-in)
     electron.md      — IPC, main/renderer boundary, native features, auto-update
     tailwindcss.md   — Tailwind conventions and responsive patterns
 .instructions.md     — Core project rules applied to all files (source of truth)
@@ -36,7 +36,7 @@ These apply to every file touched in `src/renderer/` and `src/main/`.
 
 ### Hooks Pattern
 
-- No direct Supabase calls in pages or components — all data goes through `src/renderer/hooks/`
+- No direct database/IPC calls in pages or components — all data goes through `src/renderer/hooks/`
 - Hooks use React Query (`@tanstack/react-query`) for all server state
 - Available hooks: `useTaxRecords`, `usePortalPages`, `useNetworkStatus`, `useTabNavigate`, `useUpdater`
 
@@ -65,8 +65,8 @@ Not `pages/tax-records/TaxRecords.tsx` ❌
 
 ### Data Layer
 
-- All Supabase data is **camelCase** on the frontend — use `toCamelCase` / `toSnakeCase` from `src/renderer/lib/caseTransform.ts`
-- Never access `user.user_metadata` directly — use `userInfo` from `useAuth()`
+- All data is **camelCase** on the frontend — map snake_case SQLite rows at the boundary
+- The app is offline-only; `useAuth()` exposes PIN lock state (`pinEnabled`, `unlocked`, `lock`)
 - `email`, `cnic`, `referenceNumber` are unique **per user**, not globally
 
 ### Naming
@@ -93,15 +93,15 @@ Full prop API tables for every component in the library, with usage examples for
 
 ### `data-layer.md` — Data Conventions
 
-The `mapRow` / `toCamelCase` / `toSnakeCase` patterns, the `useAuth()` → `userInfo` contract, and the parallel uniqueness validation approach.
+The `mapRow` / `toCamelCase` / `toSnakeCase` patterns and the parallel uniqueness validation approach.
 
-**Read this when:** writing a new hook, adding a Supabase read/write, handling user profile data.
+**Read this when:** writing a new hook or adding a SQLite read/write.
 
-### `supabase.md` — Database & Auth
+### `auth.md` — Offline PIN Lock
 
-Supabase query patterns, mutation patterns, real-time subscriptions, React Query integration, and auth flows.
+Optional local 4-digit PIN: hashing in the main process, lock screen, and set/change/remove flows.
 
-**Read this when:** adding a new table, writing complex queries, implementing real-time features.
+**Read this when:** touching the lock screen, `AuthContext`, or `src/main/ipc/auth.ts`.
 
 ### `electron.md` — Desktop / IPC
 
@@ -120,12 +120,10 @@ Tailwind conventions used in this project, responsive breakpoints, common layout
 ## Pre-commit Checklist
 
 - [ ] No components created inside page files
-- [ ] No direct Supabase calls in components/pages (use hooks)
+- [ ] No direct IPC/database calls in components/pages (use hooks)
 - [ ] No native `<select>` — using `SelectField`
 - [ ] No raw `<button>` — using `Button` / `IconButton` / `DropdownMenu`
 - [ ] All imports use default export form (`import X from '...'`)
-- [ ] All Supabase reads use `toCamelCase` / `mapRow`
-- [ ] All Supabase writes use `toSnakeCase`
 - [ ] Loading and error states implemented
 - [ ] Errors surfaced with `toast.error()`
 - [ ] TypeScript — no untyped `any`
@@ -142,7 +140,7 @@ Tailwind conventions used in this project, responsive breakpoints, common layout
 | Language      | TypeScript            | 5.8.2   |
 | Server state  | @tanstack/react-query | 5.96.2  |
 | Routing       | react-router-dom      | 7.3.0   |
-| Database      | @supabase/supabase-js | 2.101.1 |
+| Database      | better-sqlite3 (local) | —       |
 | Styling       | TailwindCSS           | 4.2.2   |
 | UI primitives | @headlessui/react     | 2.2.9   |
 | Icons         | @heroicons/react      | 2.2.0   |

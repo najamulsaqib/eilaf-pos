@@ -1,12 +1,13 @@
 import { useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import {
   SunIcon,
   MoonIcon,
   ComputerDesktopIcon,
   AdjustmentsHorizontalIcon,
-  ArrowRightStartOnRectangleIcon,
+  LockClosedIcon,
+  KeyIcon,
+  TrashIcon,
 } from '@heroicons/react/24/outline';
 import Button from '@components/ui/Button';
 import SelectField from '@components/ui/SelectField';
@@ -16,6 +17,7 @@ import { useAuth } from '@contexts/AuthContext';
 import { useSettings } from '@hooks/useSettings';
 import { LOCALES, Locale } from '@i18n/index';
 import { PanelHeader, SectionLabel, SettingsRow } from './_shared';
+import PinModal, { type PinModalMode } from './PinModal';
 
 type ThemeOption = {
   id: TThemeMode;
@@ -37,21 +39,11 @@ export default function PreferencesTab() {
   const { t } = useTranslation();
   const { locale, setLocale } = useLocale();
   const { theme, setTheme } = useTheme();
-  const { signOut } = useAuth();
+  const { pinEnabled, lock } = useAuth();
   const { settings, save } = useSettings();
-  const [signingOut, setSigningOut] = useState(false);
+  const [pinModal, setPinModal] = useState<PinModalMode | null>(null);
 
   const localeOptions = LOCALES.map((l) => ({ value: l.code, label: l.label }));
-
-  const handleSignOut = async () => {
-    setSigningOut(true);
-    try {
-      await signOut();
-    } catch {
-      toast.error(t('common.error'));
-      setSigningOut(false);
-    }
-  };
 
   return (
     <div className="bg-surface rounded-2xl border border-edge shadow-sm overflow-hidden">
@@ -184,24 +176,65 @@ export default function PreferencesTab() {
           </div>
         </div>
 
-        {/* ── Account ── */}
-        <SectionLabel label={t('settings.preferences.accountSection')} />
+        {/* ── Security ── */}
+        <SectionLabel label={t('settings.preferences.securitySection')} />
 
         <SettingsRow
-          label={t('settings.account.signOut')}
-          hint={t('settings.account.signOutDesc')}
+          label={t('settings.security.pinLabel')}
+          hint={
+            pinEnabled
+              ? t('settings.security.pinOnHint')
+              : t('settings.security.pinOffHint')
+          }
         >
-          <Button
-            variant="danger"
-            size="sm"
-            icon={ArrowRightStartOnRectangleIcon}
-            busy={signingOut}
-            onClick={handleSignOut}
-          >
-            {t('settings.account.signOut')}
-          </Button>
+          {pinEnabled ? (
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={KeyIcon}
+                onClick={() => setPinModal('change')}
+              >
+                {t('settings.security.changePin')}
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                icon={TrashIcon}
+                onClick={() => setPinModal('remove')}
+              >
+                {t('settings.security.removePin')}
+              </Button>
+            </div>
+          ) : (
+            <Button
+              size="sm"
+              icon={KeyIcon}
+              onClick={() => setPinModal('set')}
+            >
+              {t('settings.security.setPin')}
+            </Button>
+          )}
         </SettingsRow>
+
+        {pinEnabled && (
+          <SettingsRow
+            label={t('settings.security.lockNow')}
+            hint={t('settings.security.lockNowDesc')}
+          >
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={LockClosedIcon}
+              onClick={lock}
+            >
+              {t('settings.security.lockNow')}
+            </Button>
+          </SettingsRow>
+        )}
       </div>
+
+      <PinModal mode={pinModal} onClose={() => setPinModal(null)} />
     </div>
   );
 }

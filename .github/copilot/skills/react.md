@@ -740,7 +740,7 @@ import { UsersIcon } from '@heroicons/react/24/outline';
 ```typescript
 // src/renderer/hooks/useTaxRecords.ts
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
+import { taxRecordsApi } from '@services/db';
 import { toast } from 'sonner';
 
 export function useTaxRecords() {
@@ -749,22 +749,13 @@ export function useTaxRecords() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['tax-records'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('tax_records')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data;
+      return taxRecordsApi.list(); // IPC → main process → SQLite
     },
   });
 
   const deleteRecord = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from('tax_records')
-        .delete()
-        .eq('id', id);
-      if (error) throw error;
+      await taxRecordsApi.delete(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tax-records'] });

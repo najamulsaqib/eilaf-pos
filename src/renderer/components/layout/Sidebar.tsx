@@ -5,7 +5,7 @@ import {
   CubeIcon,
   DocumentTextIcon,
   HomeIcon,
-  PowerIcon,
+  LockClosedIcon,
 } from '@heroicons/react/24/outline';
 import { useSettings } from '@hooks/useSettings';
 import { useTranslation } from 'react-i18next';
@@ -55,7 +55,7 @@ function SlimNavLink({
 
 function SlimSidebar() {
   const { t } = useTranslation();
-  const { signOut } = useAuth();
+  const { pinEnabled, lock } = useAuth();
 
   const mainNav = [
     { href: '/', label: t('nav.dashboard'), icon: HomeIcon, end: true },
@@ -98,17 +98,19 @@ function SlimSidebar() {
           icon={Cog6ToothIcon}
           label={t('nav.settings')}
         />
-        <button
-          type="button"
-          title={t('nav.signOut')}
-          onClick={signOut}
-          className="group relative flex items-center justify-center w-11 h-11 rounded-2xl hover:bg-red-50 dark:hover:bg-red-900/20 transition-all cursor-pointer"
-        >
-          <PowerIcon className="w-5 h-5 text-red-500 transition-colors" />
-          <span className="pointer-events-none absolute start-full ms-3 z-50 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-            {t('nav.signOut')}
-          </span>
-        </button>
+        {pinEnabled && (
+          <button
+            type="button"
+            title={t('nav.lock')}
+            onClick={lock}
+            className="group relative flex items-center justify-center w-11 h-11 rounded-2xl hover:bg-red-50 dark:hover:bg-red-900/20 transition-all cursor-pointer"
+          >
+            <LockClosedIcon className="w-5 h-5 text-red-500 transition-colors" />
+            <span className="pointer-events-none absolute start-full ms-3 z-50 whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+              {t('nav.lock')}
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -153,7 +155,7 @@ function FullNavLink({
 
 function FullSidebar() {
   const { t } = useTranslation();
-  const { signOut } = useAuth();
+  const { pinEnabled, lock } = useAuth();
 
   const mainNav = [
     { href: '/', label: t('nav.dashboard'), icon: HomeIcon, end: true },
@@ -198,14 +200,16 @@ function FullSidebar() {
           icon={Cog6ToothIcon}
           label={t('nav.settings')}
         />
-        <button
-          type="button"
-          onClick={signOut}
-          className="flex items-center gap-3 w-full px-3 py-2 text-sm font-medium text-red-500 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors cursor-pointer"
-        >
-          <PowerIcon className="w-5 h-5 shrink-0" />
-          {t('nav.signOut')}
-        </button>
+        {pinEnabled && (
+          <button
+            type="button"
+            onClick={lock}
+            className="flex items-center gap-3 w-full px-3 py-2 text-sm font-medium text-red-500 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors cursor-pointer"
+          >
+            <LockClosedIcon className="w-5 h-5 shrink-0" />
+            {t('nav.lock')}
+          </button>
+        )}
       </div>
     </div>
   );

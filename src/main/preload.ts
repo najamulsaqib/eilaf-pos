@@ -28,8 +28,15 @@ const electronHandler = {
     checkForUpdates: () => ipcRenderer.invoke('updater:checkForUpdates'),
     getVersion: () => ipcRenderer.invoke('updater:getVersion'),
   },
-  net: {
-    isOnline: (): Promise<boolean> => ipcRenderer.invoke('net:isOnline'),
+  auth: {
+    status: (): Promise<{ pinEnabled: boolean }> =>
+      ipcRenderer.invoke('auth:status'),
+    verifyPin: (pin: string): Promise<unknown> =>
+      ipcRenderer.invoke('auth:verify-pin', pin),
+    setPin: (currentPin: string | null, newPin: string): Promise<unknown> =>
+      ipcRenderer.invoke('auth:set-pin', currentPin, newPin),
+    removePin: (currentPin: string): Promise<unknown> =>
+      ipcRenderer.invoke('auth:remove-pin', currentPin),
   },
   db: {
     products: {
@@ -61,8 +68,8 @@ const electronHandler = {
       ipcRenderer.invoke('print:bill', billId),
     productBarcodes: (items: unknown[]): Promise<unknown> =>
       ipcRenderer.invoke('print:product-barcodes', items),
-    report: (input?: unknown): Promise<unknown> =>
-      ipcRenderer.invoke('print:report', input),
+    report: (data: unknown, format: 'a4' | 'receipt'): Promise<unknown> =>
+      ipcRenderer.invoke('print:report', data, format),
   },
   reports: {
     summary: (input?: unknown): Promise<unknown> =>

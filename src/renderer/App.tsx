@@ -3,7 +3,7 @@ import { AuthProvider, useAuth } from '@contexts/AuthContext';
 import { LocaleProvider, useLocale } from '@contexts/LocaleContext';
 import { ThemeProvider, useTheme } from '@contexts/ThemeContext';
 import '@i18n/index';
-import LoginPage from '@pages/auth/Login';
+import LockScreen from '@pages/auth/LockScreen';
 import BillsPage from '@pages/bills';
 import Dashboard from '@pages/dashboard';
 import ProductsPage from '@pages/products';
@@ -14,7 +14,7 @@ import { Toaster } from 'sonner';
 import './styles.css';
 
 function AppRoutes() {
-  const { session, loading } = useAuth();
+  const { unlocked, loading } = useAuth();
 
   if (loading) {
     return (
@@ -24,8 +24,8 @@ function AppRoutes() {
     );
   }
 
-  if (!session) {
-    return <LoginPage />;
+  if (!unlocked) {
+    return <LockScreen />;
   }
 
   return (

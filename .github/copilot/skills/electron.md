@@ -34,7 +34,6 @@ You are an Electron expert for the eilaf-pos desktop application.
 ┌──────────────▼──────────────────────────┐
 │      Renderer Process (Browser)         │
 │  - React UI                             │
-│  - Supabase client                      │
 │  - Business logic                       │
 └─────────────────────────────────────────┘
 ```

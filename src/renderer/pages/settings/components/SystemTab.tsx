@@ -8,11 +8,16 @@ import {
   ArrowPathIcon,
   CheckCircleIcon,
   BeakerIcon,
+  CodeBracketIcon,
+  PhoneIcon,
 } from '@heroicons/react/24/outline';
 import Button from '@components/ui/Button';
 import ConfirmDialog from '@components/ui/ConfirmDialog';
 import { updaterApi, backupApi } from '@services/db';
 import { PanelHeader, SectionLabel, SettingsRow } from './_shared';
+
+const DEVELOPER_NAME = 'Eilaf Labs';
+const DEVELOPER_PHONE = '+44 7438 890432';
 
 export default function SystemTab() {
   const { t } = useTranslation();
@@ -225,6 +230,35 @@ export default function SystemTab() {
               {t('settings.updates.checkForUpdates')}
             </Button>
           </SettingsRow>
+
+          {/* ── Developer ── */}
+          <SectionLabel label={t('settings.developer.title')} />
+
+          <SettingsRow label={t('settings.developer.developedBy')}>
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <CodeBracketIcon className="w-4 h-4 text-ink-ghost" />
+              {DEVELOPER_NAME}
+            </div>
+          </SettingsRow>
+
+          <SettingsRow label={t('settings.developer.contact')}>
+            <div
+              className="flex items-center gap-2 text-sm font-medium text-ink-dim"
+              dir="ltr"
+            >
+              <PhoneIcon className="w-4 h-4 text-ink-ghost" />
+              {DEVELOPER_PHONE}
+            </div>
+          </SettingsRow>
+
+          <div className="px-7 py-4 bg-surface-muted/50">
+            <p className="text-xs text-ink-faint text-center">
+              {t('settings.developer.rights', {
+                year: new Date().getFullYear(),
+                name: DEVELOPER_NAME,
+              })}
+            </p>
+          </div>
         </div>
       </div>
 

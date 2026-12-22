@@ -7,12 +7,13 @@ export function registerReportsHandlers(): void {
     (_, input: { from?: string; to?: string } = {}) => {
       const db = getDb();
       const now = new Date();
-      const from =
-        input?.from ??
-        new Date(now.getFullYear(), now.getMonth(), 1)
-          .toISOString()
-          .split('T')[0];
-      const to = input?.to ?? now.toISOString().split('T')[0];
+      const localDate = (d: Date) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      // Default range: last 7 days (including today)
+      const weekAgo = new Date(now);
+      weekAgo.setDate(now.getDate() - 6);
+      const from = input?.from ?? localDate(weekAgo);
+      const to = input?.to ?? localDate(now);
 
       const totals = db
         .prepare(

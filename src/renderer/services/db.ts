@@ -49,8 +49,8 @@ export const printApi = {
       ok: boolean;
       count: number;
     }>,
-  report: (input?: IReportSummaryInput) =>
-    window.electron.print.report(input) as Promise<{ ok: boolean }>,
+  report: (data: IReportSummary, format: 'a4' | 'receipt') =>
+    window.electron.print.report(data, format) as Promise<{ ok: boolean }>,
 };
 
 export const reportsApi = {
@@ -98,4 +98,22 @@ export const logoApi = {
   set: (dataUri: string) =>
     window.electron.logo.set(dataUri) as Promise<{ ok: boolean }>,
   delete: () => window.electron.logo.delete() as Promise<{ ok: boolean }>,
+};
+
+export type PinResult =
+  | { ok: true }
+  | {
+      ok: false;
+      reason: 'invalid' | 'format' | 'locked';
+      retryAfterMs?: number;
+    };
+
+export const authApi = {
+  status: () => window.electron.auth.status(),
+  verifyPin: (pin: string) =>
+    window.electron.auth.verifyPin(pin) as Promise<PinResult>,
+  setPin: (currentPin: string | null, newPin: string) =>
+    window.electron.auth.setPin(currentPin, newPin) as Promise<PinResult>,
+  removePin: (currentPin: string) =>
+    window.electron.auth.removePin(currentPin) as Promise<PinResult>,
 };

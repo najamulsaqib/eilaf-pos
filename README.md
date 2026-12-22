@@ -17,7 +17,7 @@ eilaf-pos is a desktop point-of-sale application built with Electron and React.
 - Electron
 - React 19 + TypeScript
 - SQLite (`better-sqlite3`) for local business data
-- Supabase Auth for login/session/password reset only
+- Fully offline: optional local 4-digit PIN lock (no online sign-in)
 - React Query
 - TailwindCSS
 - i18next + react-i18next (Urdu / RTL)
@@ -40,16 +40,13 @@ Data flow is always:
 4. IPC handlers in `src/main/ipc/`
 5. SQLite repositories in `src/main/db/`
 
-### 3) Supabase policy
+### 3) Offline access
 
-Supabase is restricted to authentication only:
+The app requires no internet connection and has no online sign-in.
 
-- Sign in
-- Sign out
-- Session lifecycle
-- Forgot/reset password
-
-Supabase must not be used for POS business CRUD.
+- Access is open by default
+- Users can optionally set a 4-digit PIN in Settings → Preferences → Security
+- The PIN is stored as a salted hash in the local SQLite database
 
 ### 4) UI standards
 
@@ -64,7 +61,7 @@ Supabase must not be used for POS business CRUD.
 - Agent/project context: [CLAUDE.md](CLAUDE.md)
 - Skills:
   - [.github/copilot/skills/sqlite.md](.github/copilot/skills/sqlite.md)
-  - [.github/copilot/skills/supabase.md](.github/copilot/skills/supabase.md)
+  - [.github/copilot/skills/auth.md](.github/copilot/skills/auth.md)
   - [.github/copilot/skills/data-layer.md](.github/copilot/skills/data-layer.md)
   - [.github/copilot/skills/react.md](.github/copilot/skills/react.md)
   - [.github/copilot/skills/electron.md](.github/copilot/skills/electron.md)
@@ -206,5 +203,5 @@ SQL_DB_PATH="/path/to/eilaf-pos.db" python3 scripts/truncate.py
 ## Notes
 
 - Keep business persistence in SQLite repositories and IPC.
-- Keep Supabase logic isolated to auth-related hooks/contexts.
+- Keep the app fully offline; PIN lock logic lives in `src/main/ipc/auth.ts` and `AuthContext`.
 - Follow folder-based page routing and shared UI component usage.

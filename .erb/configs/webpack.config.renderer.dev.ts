@@ -146,10 +146,6 @@ const configuration: webpack.Configuration = {
     new webpack.EnvironmentPlugin({
       NODE_ENV: 'development',
     }),
-    new webpack.DefinePlugin({
-      'process.env.SUPABASE_URL': JSON.stringify(process.env.SUPABASE_URL ?? ''),
-      'process.env.SUPABASE_ANON_KEY': JSON.stringify(process.env.SUPABASE_ANON_KEY ?? ''),
-    }),
 
     new webpack.LoaderOptionsPlugin({
       debug: true,

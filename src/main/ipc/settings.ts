@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron';
 import { getDb } from '../db/database';
+import { AUTH_KEY_PREFIX } from './auth';
 
 function readAll(): Record<string, string> {
   const db = getDb();
@@ -8,7 +9,8 @@ function readAll(): Record<string, string> {
     .all() as Array<{ key: string; value: string }>;
   const result: Record<string, string> = {};
   for (const row of rows) {
-    result[row.key] = row.value;
+    // Never expose auth secrets (PIN hash/salt) to the renderer
+    if (!row.key.startsWith(AUTH_KEY_PREFIX)) result[row.key] = row.value;
   }
   return result;
 }
@@ -24,6 +26,7 @@ export function registerSettingsHandlers(): void {
     );
     const tx = db.transaction((data: Record<string, string>) => {
       for (const [key, value] of Object.entries(data)) {
+        if (key.startsWith(AUTH_KEY_PREFIX)) continue;
         upsert.run(key, value ?? '');
       }
     });

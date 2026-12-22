@@ -5,7 +5,7 @@
     "products": "Products",
     "reports": "Reports",
     "settings": "Settings",
-    "signOut": "Sign Out"
+    "lock": "Lock"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -73,12 +73,23 @@
       "en": "English",
       "ur": "اردو (Urdu)"
     },
-    "account": {
-      "title": "Account",
-      "desc": "Manage your account and session",
-      "navDesc": "Sign out, session",
-      "signOut": "Sign Out",
-      "signOutDesc": "You will need to sign in again to use the app"
+    "security": {
+      "pinLabel": "App lock PIN",
+      "pinOffHint": "No PIN set — the app opens without a lock",
+      "pinOnHint": "A 4-digit PIN is required to open the app",
+      "setPin": "Set PIN",
+      "changePin": "Change PIN",
+      "removePin": "Remove PIN",
+      "removePinDesc": "Enter your current PIN. The app will open without a lock.",
+      "pinModalDesc": "Choose a 4-digit PIN to lock the app.",
+      "currentPin": "Current PIN",
+      "newPin": "New PIN",
+      "confirmPin": "Confirm new PIN",
+      "pinSet": "PIN set. The app will ask for it on launch.",
+      "pinChanged": "PIN changed.",
+      "pinRemoved": "PIN removed. The app is now open.",
+      "lockNow": "Lock now",
+      "lockNowDesc": "Lock the app until the PIN is entered"
     },
     "backup": {
       "title": "Backup & Restore",
@@ -117,16 +128,22 @@
     },
     "preferences": {
       "title": "Preferences",
-      "desc": "Configure language, appearance, and account",
-      "navDesc": "Theme, language, account",
+      "desc": "Configure language, appearance, and security",
+      "navDesc": "Theme, language, security",
       "displaySection": "Display",
       "layoutSection": "Layout",
-      "accountSection": "Account"
+      "securitySection": "Security"
     },
     "system": {
       "title": "System",
       "desc": "Manage backups and keep the app up to date",
       "navDesc": "Backup & updates"
+    },
+    "developer": {
+      "title": "Developer",
+      "developedBy": "Developed by",
+      "contact": "Contact",
+      "rights": "© {{year}} {{name}}. All rights reserved."
     }
   },
   "common": {
@@ -245,6 +262,14 @@
     "to": "To",
     "generate": "Generate",
     "print": "Print Report",
+    "export": "Export",
+    "exportTitle": "Export Report",
+    "exportDesc": "Choose a page layout for the printed report.",
+    "exportConfirm": "Print",
+    "layoutA4": "A4 Page",
+    "layoutA4Hint": "Full page with business header and tables",
+    "layoutReceipt": "Receipt",
+    "layoutReceiptHint": "Narrow slip for thermal receipt printers",
     "printed": "Report sent to printer.",
     "empty": "No report generated",
     "emptyDesc": "Choose a date range and generate report",
@@ -273,51 +298,16 @@
   "auth": {
     "appName": "Eilaf POS",
     "footer": "Eilaf POS App © {{year}}",
-    "subtitle": {
-      "login": "Sign in to your account",
-      "forgot": "Reset your password",
-      "otp": "Enter verification code",
-      "reset": "Set new password"
+    "lock": {
+      "subtitle": "Enter your PIN to unlock",
+      "label": "4-digit PIN",
+      "submit": "Unlock"
     },
-    "login": {
-      "email": "Email address",
-      "emailPlaceholder": "you@example.com",
-      "password": "Password",
-      "passwordPlaceholder": "••••••••",
-      "showPassword": "Show password",
-      "hidePassword": "Hide password",
-      "forgotPassword": "Forgot password?",
-      "submit": "Sign in",
-      "error": "Login failed. Please try again."
-    },
-    "forgot": {
-      "hint": "Enter your account email and we'll send you a 6-digit verification code.",
-      "email": "Email address",
-      "emailPlaceholder": "you@example.com",
-      "submit": "Send code",
-      "back": "Back to sign in",
-      "error": "Failed to send code. Please try again."
-    },
-    "otp": {
-      "codeSent": "A 6-digit code was sent to your email.",
-      "codeResent": "A new code was sent to your email.",
-      "label": "6-digit code",
-      "placeholder": "123456",
-      "submit": "Verify code",
-      "back": "Back",
-      "resend": "Resend code",
-      "error": "Invalid or expired code.",
-      "resendError": "Failed to resend code."
-    },
-    "reset": {
-      "newPassword": "New password",
-      "confirmPassword": "Confirm new password",
-      "passwordPlaceholder": "••••••••",
-      "submit": "Set new password",
-      "mismatch": "Passwords do not match.",
-      "tooShort": "Password must be at least 6 characters.",
-      "error": "Failed to reset password.",
-      "success": "Password updated successfully. Please sign in."
+    "pin": {
+      "invalid": "Incorrect PIN. Please try again.",
+      "format": "PIN must be exactly 4 digits.",
+      "mismatch": "PINs do not match.",
+      "locked": "Too many attempts. Try again in {{seconds}} seconds."
     }
   }
 }

@@ -49,8 +49,23 @@ export const printApi = {
       ok: boolean;
       count: number;
     }>,
-  report: (data: IReportSummary, format: 'a4' | 'receipt') =>
-    window.electron.print.report(data, format) as Promise<{ ok: boolean }>,
+  report: (
+    data: IReportSummary,
+    format: 'a4' | 'receipt',
+    sections?: TReportSections,
+  ) =>
+    window.electron.print.report(data, format, sections) as Promise<{
+      ok: boolean;
+    }>,
+  reportPdf: (
+    data: IReportSummary,
+    format: 'a4' | 'receipt',
+    sections?: TReportSections,
+  ) =>
+    window.electron.print.reportPdf(data, format, sections) as Promise<{
+      ok: boolean;
+      saved: boolean;
+    }>,
 };
 
 export const reportsApi = {

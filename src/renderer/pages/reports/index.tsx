@@ -8,6 +8,8 @@ import {
   DocumentIcon,
   ReceiptPercentIcon,
   ArrowUpTrayIcon,
+  ArrowDownTrayIcon,
+  ExclamationTriangleIcon,
   ChartBarIcon,
   TableCellsIcon,
   BanknotesIcon,
@@ -16,6 +18,8 @@ import {
 } from '@heroicons/react/24/outline';
 import AppLayout from '@components/layout/AppLayout';
 import Button from '@components/ui/Button';
+import CheckboxField from '@components/ui/CheckboxField';
+import TextField from '@components/ui/TextField';
 import Modal from '@components/ui/Modal';
 import TabBar from '@components/ui/TabBar';
 import LoadingSpinner from '@components/common/LoadingSpinner';
@@ -26,7 +30,7 @@ type Tab = 'charts' | 'report';
 type PrintFormat = 'a4' | 'receipt';
 
 function fmt(n: number) {
-  return `Rs ${n.toLocaleString()}`;
+  return `Rs ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function localDate(d: Date) {
@@ -115,6 +119,16 @@ export default function ReportsPage() {
   const [printing, setPrinting] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<PrintFormat>('a4');
+  const [downloading, setDownloading] = useState(false);
+  const [sections, setSections] = useState<TReportSections>({
+    summary: true,
+    byDay: true,
+    byHour: true,
+    items: false,
+  });
+  const [itemsLimit, setItemsLimit] = useState('');
+  const busy = printing || downloading;
+  const nothingSelected = !Object.values(sections).some(Boolean);
 
   // Chart base config — computed inside component so CSS vars are available
   const BASE_CHART: ApexOptions = {
@@ -145,16 +159,38 @@ export default function ReportsPage() {
   }, [load]);
 
   const handlePrint = async () => {
-    if (!data || printing) return;
+    if (!data || busy) return;
     setPrinting(true);
     try {
-      await printApi.report(data, exportFormat);
+      await printApi.report(data, exportFormat, {
+        ...sections,
+        itemsLimit: Number(itemsLimit) || undefined,
+      });
       setExportOpen(false);
       toast.success(t('reports.printed'));
     } catch {
       toast.error(t('common.error'));
     } finally {
       setPrinting(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!data || busy) return;
+    setDownloading(true);
+    try {
+      const { saved } = await printApi.reportPdf(data, exportFormat, {
+        ...sections,
+        itemsLimit: Number(itemsLimit) || undefined,
+      });
+      if (saved) {
+        setExportOpen(false);
+        toast.success(t('reports.downloaded'));
+      }
+    } catch {
+      toast.error(t('common.error'));
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -630,7 +666,7 @@ export default function ReportsPage() {
                             {item.name}
                           </td>
                           <td className="px-3 py-2.5 text-center text-ink-dim">
-                            {item.qty}
+                            {Number(item.qty.toFixed(2))}
                           </td>
                           <td className="px-5 py-2.5 text-end font-semibold text-ink">
                             {fmt(item.amount)}
@@ -647,7 +683,7 @@ export default function ReportsPage() {
       </div>
       <Modal
         isOpen={exportOpen}
-        onClose={() => !printing && setExportOpen(false)}
+        onClose={() => !busy && setExportOpen(false)}
         title={t('reports.exportTitle')}
         description={t('reports.exportDesc')}
         size="sm"
@@ -656,11 +692,25 @@ export default function ReportsPage() {
             <Button
               variant="secondary"
               onClick={() => setExportOpen(false)}
-              disabled={printing}
+              disabled={busy}
             >
               {t('common.cancel')}
             </Button>
-            <Button icon={PrinterIcon} busy={printing} onClick={handlePrint}>
+            <Button
+              variant="secondary"
+              icon={ArrowDownTrayIcon}
+              busy={downloading}
+              disabled={printing || nothingSelected}
+              onClick={handleDownload}
+            >
+              {t('reports.download')}
+            </Button>
+            <Button
+              icon={PrinterIcon}
+              busy={printing}
+              disabled={downloading || nothingSelected}
+              onClick={handlePrint}
+            >
               {t('reports.exportConfirm')}
             </Button>
           </div>
@@ -713,6 +763,50 @@ export default function ReportsPage() {
               </button>
             );
           })}
+        </div>
+        <div className="mt-4 space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">
+            {t('reports.sections')}
+          </p>
+          {(
+            [
+              ['summary', t('reports.sectionSummary')],
+              ['byDay', t('reports.salesByDay')],
+              ['byHour', t('reports.sectionByHour')],
+              ['items', t('reports.sectionItems')],
+            ] as const
+          ).map(([key, label]) => (
+            <CheckboxField
+              key={key}
+              id={`report-section-${key}`}
+              label={label}
+              checked={sections[key]}
+              onChange={(e) =>
+                setSections((s) => ({ ...s, [key]: e.target.checked }))
+              }
+            />
+          ))}
+          {sections.items && (
+            <div className="space-y-2">
+              <TextField
+                id="report-items-limit"
+                type="number"
+                min={1}
+                max={300}
+                label={t('reports.itemsLimit')}
+                hint={t('reports.itemsLimitHint')}
+                value={itemsLimit}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, '');
+                  setItemsLimit(Number(digits) > 300 ? '300' : digits);
+                }}
+              />
+              <p className="flex items-start gap-1.5 text-xs text-ink-faint">
+                <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-stat-yellow-icon" />
+                {t('reports.itemsCaution')}
+              </p>
+            </div>
+          )}
         </div>
       </Modal>
     </AppLayout>

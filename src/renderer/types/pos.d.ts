@@ -144,4 +144,18 @@ interface IReportSummary {
     bills: number;
     amount: number;
   }>;
+  allItems: Array<{
+    name: string;
+    qty: number;
+    amount: number;
+  }>;
 }
+
+type TReportSections = {
+  summary: boolean;
+  byDay: boolean;
+  byHour: boolean;
+  items: boolean;
+  /** top sellers to list; all items when omitted */
+  itemsLimit?: number;
+};

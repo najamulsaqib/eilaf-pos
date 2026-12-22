@@ -78,8 +78,18 @@ const electronHandler = {
       ipcRenderer.invoke('print:bill', billId),
     productBarcodes: (items: unknown[]): Promise<unknown> =>
       ipcRenderer.invoke('print:product-barcodes', items),
-    report: (data: unknown, format: 'a4' | 'receipt'): Promise<unknown> =>
-      ipcRenderer.invoke('print:report', data, format),
+    report: (
+      data: unknown,
+      format: 'a4' | 'receipt',
+      sections?: unknown,
+    ): Promise<unknown> =>
+      ipcRenderer.invoke('print:report', data, format, sections),
+    reportPdf: (
+      data: unknown,
+      format: 'a4' | 'receipt',
+      sections?: unknown,
+    ): Promise<unknown> =>
+      ipcRenderer.invoke('print:report-pdf', data, format, sections),
   },
   reports: {
     summary: (input?: unknown): Promise<unknown> =>

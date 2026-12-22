@@ -24,7 +24,40 @@ function getSettings(): Record<string, string> {
   return s;
 }
 
-type PrintPageSize = 'A4' | 'receipt';
+type PrintPageSize = 'A4' | 'receipt' | 'default';
+
+// 80mm thermal roll; page height follows the content so it stays on one page
+const RECEIPT_WIDTH_PX = 302; // 80mm at 96dpi
+const MICRONS_PER_PX = 25400 / 96;
+
+/** Page size in microns that holds the whole receipt on a single page. */
+async function receiptPageSize(win: BrowserWindow) {
+  const px: number = await win.webContents.executeJavaScript(
+    'document.body.getBoundingClientRect().height',
+  );
+  // 10mm of slack; the printer driver accepts 30mm to 3276mm
+  const height = Math.ceil(px * MICRONS_PER_PX) + 10000;
+  return {
+    width: 80000,
+    height: Math.min(Math.max(height, 30000), 3276000),
+  };
+}
+
+// Thermal overrides: fit the 72mm printable width, with large solid black text
+const RECEIPT_CSS = `
+    body { box-sizing: border-box; max-width: none; padding: 0 5mm; font-size: 14px; font-weight: bold; }
+    * { color: #000 !important; }
+    h1 { font-size: 18px; }
+    .sub, .footer, th { font-size: 12px; }
+    td { overflow-wrap: anywhere; }
+    th:first-child, td:first-child { width: 100%; }
+    .totals td:first-child { width: auto; }
+    th, td { padding-inline: 2px; }
+    table:not(.totals) td, td small { font-size: 10px; }
+    td:not(:first-child) { white-space: nowrap; overflow-wrap: normal; }
+    .grand, .grand td { font-size: 17px; }
+    .credit { font-size: 10px; }
+`;
 
 function printHtml(
   html: string,
@@ -33,15 +66,33 @@ function printHtml(
   return new Promise((resolve, reject) => {
     const win = new BrowserWindow({
       show: false,
+      ...(pageSize === 'receipt'
+        ? { width: RECEIPT_WIDTH_PX, useContentSize: true }
+        : {}),
       webPreferences: { nodeIntegration: false, contextIsolation: true },
     });
     win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-    win.webContents.once('did-finish-load', () => {
+    win.webContents.once('did-finish-load', async () => {
+      let receiptSize: { width: number; height: number } | undefined;
+      try {
+        if (pageSize === 'receipt') receiptSize = await receiptPageSize(win);
+      } catch (measureErr) {
+        win.close();
+        reject(measureErr);
+        return;
+      }
       win.webContents.print(
         {
-          silent: false,
+          // receipts go straight to the default printer, without a dialog
+          silent: pageSize === 'receipt',
           printBackground: true,
           ...(pageSize === 'A4' ? { pageSize: 'A4' as const } : {}),
+          ...(receiptSize
+            ? {
+                pageSize: receiptSize,
+                margins: { marginType: 'none' as const },
+              }
+            : {}),
         },
         async (success, err) => {
           if (success) {
@@ -54,6 +105,16 @@ function printHtml(
             const pdf = await win.webContents.printToPDF({
               printBackground: true,
               ...(pageSize === 'A4' ? { pageSize: 'A4' as const } : {}),
+              ...(receiptSize
+                ? {
+                    // printToPDF takes inches
+                    pageSize: {
+                      width: receiptSize.width / 25400,
+                      height: receiptSize.height / 25400,
+                    },
+                    margins: { top: 0, bottom: 0, left: 0, right: 0 },
+                  }
+                : {}),
             });
             win.close();
             const { filePath, canceled } = await dialog.showSaveDialog({
@@ -76,8 +137,51 @@ function printHtml(
   });
 }
 
+async function savePdf(
+  html: string,
+  format: 'a4' | 'receipt',
+  filePath: string,
+): Promise<void> {
+  const win = new BrowserWindow({
+    show: false,
+    ...(format === 'receipt'
+      ? { width: RECEIPT_WIDTH_PX, useContentSize: true }
+      : {}),
+    webPreferences: { nodeIntegration: false, contextIsolation: true },
+  });
+  try {
+    await win.loadURL(
+      `data:text/html;charset=utf-8,${encodeURIComponent(html)}`,
+    );
+    const size = format === 'receipt' ? await receiptPageSize(win) : null;
+    const pdf = await win.webContents.printToPDF(
+      size
+        ? {
+            printBackground: true,
+            // printToPDF takes inches
+            pageSize: {
+              width: size.width / 25400,
+              height: size.height / 25400,
+            },
+            margins: { top: 0, bottom: 0, left: 0, right: 0 },
+          }
+        : { printBackground: true, pageSize: 'A4', preferCSSPageSize: true },
+    );
+    fs.writeFileSync(filePath, pdf);
+  } finally {
+    win.close();
+  }
+}
+
+function formatAmount(n: number): string {
+  return n.toLocaleString('en-PK', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 function formatCurrency(n: number): string {
-  return `Rs ${n.toLocaleString('en-PK')}`;
+  return `Rs ${formatAmount(n)}`;
 }
 
 function billHtml(
@@ -94,10 +198,13 @@ function billHtml(
   const itemRows = (bill.items ?? [])
     .map(
       (i) => `<tr>
-        <td>${esc(i.name)}${i.unit ? ` <small>(${esc(i.unit)})</small>` : ''}</td>
+        <td colspan="4" style="padding-bottom:0">${esc(i.name)}${i.unit ? ` <small>(${esc(i.unit)})</small>` : ''}</td>
+      </tr>
+      <tr>
+        <td></td>
         <td style="text-align:center">${i.quantity}</td>
-        <td style="text-align:right">${formatCurrency(i.price)}</td>
-        <td style="text-align:right">${formatCurrency(i.total)}</td>
+        <td style="text-align:right">${formatAmount(i.price)}</td>
+        <td style="text-align:right">${formatAmount(i.total)}</td>
       </tr>`,
     )
     .join('');
@@ -120,6 +227,7 @@ function billHtml(
     .grand { font-size: 14px; font-weight: bold; }
     .footer { text-align: center; font-size: 11px; color: #555; margin-top: 8px; }
     .credit { text-align: center; font-size: 9px; color: #888; margin-top: 10px; }
+    ${RECEIPT_CSS}
   </style>
   </head><body>
   ${logoDataUri ? `<div class="logo"><img src="${logoDataUri}" /></div>` : ''}
@@ -147,11 +255,34 @@ function billHtml(
 
 export type ReportPrintFormat = 'a4' | 'receipt';
 
-function reportRows(data: IReportSummary) {
-  const topRows = data.topItems
+const ALL_SECTIONS: TReportSections = {
+  summary: true,
+  byDay: true,
+  byHour: true,
+  items: true,
+};
+
+function formatHour(hour: number): string {
+  return `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+// longest item list a report may carry
+const MAX_REPORT_ITEMS = 300;
+
+function itemsLimitOf(limit?: number): number {
+  return Math.min(limit || MAX_REPORT_ITEMS, MAX_REPORT_ITEMS);
+}
+
+function itemsHeading(limit?: number): string {
+  return limit ? `Top ${limit} Items` : 'Items Sold';
+}
+
+function reportRows(data: IReportSummary, itemsLimit?: number) {
+  const itemRows = data.allItems
+    .slice(0, itemsLimitOf(itemsLimit))
     .map(
       (i) =>
-        `<tr><td>${esc(i.name)}</td><td class="c">${i.qty}</td><td class="r">${formatCurrency(i.amount)}</td></tr>`,
+        `<tr><td>${esc(i.name)}</td><td class="c">${Number(i.qty.toFixed(2))}</td><td class="r">${formatCurrency(i.amount)}</td></tr>`,
     )
     .join('');
   const dayRows = data.paymentsByDay
@@ -160,19 +291,30 @@ function reportRows(data: IReportSummary) {
         `<tr><td>${esc(d.day)}</td><td class="c">${d.bills}</td><td class="r">${formatCurrency(d.amount)}</td></tr>`,
     )
     .join('');
+  const hourRows = data.salesByHour
+    .map(
+      (h) =>
+        `<tr><td>${formatHour(h.hour)}</td><td class="c">${h.bills}</td><td class="r">${formatCurrency(h.amount)}</td></tr>`,
+    )
+    .join('');
   const empty = '<tr><td colspan="3" class="c muted">No data</td></tr>';
-  return { topRows: topRows || empty, dayRows: dayRows || empty };
+  return {
+    itemRows: itemRows || empty,
+    dayRows: dayRows || empty,
+    hourRows: hourRows || empty,
+  };
 }
 
 function reportA4Html(
   data: IReportSummary,
   settings: Record<string, string>,
   logoDataUri: string | null,
+  sections: TReportSections,
 ): string {
   const businessName = settings.business_name || 'Sales Report';
   const address = settings.business_address ?? '';
   const phone = settings.business_phone ?? '';
-  const { topRows, dayRows } = reportRows(data);
+  const { itemRows, dayRows, hourRows } = reportRows(data, sections.itemsLimit);
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8">
   <style>
@@ -208,16 +350,34 @@ function reportA4Html(
     </div>
   </header>
   <p class="period"><strong>Sales Report</strong> &nbsp;|&nbsp; ${esc(data.from)} to ${esc(data.to)}</p>
-  <div class="stats">
+  ${
+    sections.summary
+      ? `<div class="stats">
     <div class="stat"><div class="val">${data.totals.bills_count}</div><div class="lbl">Total Bills</div></div>
     <div class="stat"><div class="val">${formatCurrency(data.totals.subtotal)}</div><div class="lbl">Subtotal</div></div>
     <div class="stat"><div class="val">${formatCurrency(data.totals.discount)}</div><div class="lbl">Total Discount</div></div>
     <div class="stat"><div class="val">${formatCurrency(data.totals.revenue)}</div><div class="lbl">Total Revenue</div></div>
-  </div>
-  <h2>Sales by Day</h2>
-  <table><thead><tr><th>Day</th><th class="c">Bills</th><th class="r">Amount</th></tr></thead><tbody>${dayRows}</tbody></table>
-  <h2>Top Items</h2>
-  <table><thead><tr><th>Item</th><th class="c">Qty</th><th class="r">Amount</th></tr></thead><tbody>${topRows}</tbody></table>
+  </div>`
+      : ''
+  }
+  ${
+    sections.byDay
+      ? `<h2>Sales by Day</h2>
+  <table><thead><tr><th>Day</th><th class="c">Bills</th><th class="r">Amount</th></tr></thead><tbody>${dayRows}</tbody></table>`
+      : ''
+  }
+  ${
+    sections.byHour
+      ? `<h2>Sales by Hour</h2>
+  <table><thead><tr><th>Hour</th><th class="c">Bills</th><th class="r">Amount</th></tr></thead><tbody>${hourRows}</tbody></table>`
+      : ''
+  }
+  ${
+    sections.items
+      ? `<h2>${itemsHeading(sections.itemsLimit)}</h2>
+  <table><thead><tr><th>Item</th><th class="c">Qty</th><th class="r">Amount</th></tr></thead><tbody>${itemRows}</tbody></table>`
+      : ''
+  }
   </div>
   <p class="credit">${DEVELOPER_CREDIT}</p>
   </div></body></html>`;
@@ -227,9 +387,25 @@ function reportReceiptHtml(
   data: IReportSummary,
   settings: Record<string, string>,
   logoDataUri: string | null,
+  sections: TReportSections,
 ): string {
   const businessName = settings.business_name || 'Sales Report';
-  const { topRows, dayRows } = reportRows(data);
+  const { dayRows, hourRows } = reportRows(data, sections.itemsLimit);
+  // name on its own line, qty and amount below it, like the bill receipt
+  const itemRows =
+    data.allItems
+      .slice(0, itemsLimitOf(sections.itemsLimit))
+      .map(
+        (i) => `<tr>
+          <td colspan="3" style="padding-bottom:0">${esc(i.name)}</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td class="c">${Number(i.qty.toFixed(2))}</td>
+          <td class="r">${formatCurrency(i.amount)}</td>
+        </tr>`,
+      )
+      .join('') || '<tr><td colspan="3" class="c muted">No data</td></tr>';
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8">
   <style>
@@ -247,6 +423,7 @@ function reportReceiptHtml(
     .totals td { padding: 2px 0; }
     .grand td { font-size: 14px; font-weight: bold; }
     .credit { text-align: center; font-size: 9px; color: #888; margin-top: 10px; }
+    ${RECEIPT_CSS}
   </style>
   </head><body>
   ${logoDataUri ? `<div class="logo"><img src="${logoDataUri}" /></div>` : ''}
@@ -254,19 +431,38 @@ function reportReceiptHtml(
   <p class="sub">Sales Report</p>
   <p class="sub">${esc(data.from)} to ${esc(data.to)}</p>
   <hr/>
-  <table class="totals">
+  ${
+    sections.summary
+      ? `<table class="totals">
     <tr><td>Total Bills</td><td class="r">${data.totals.bills_count}</td></tr>
     <tr><td>Subtotal</td><td class="r">${formatCurrency(data.totals.subtotal)}</td></tr>
     <tr><td>Discount</td><td class="r">-${formatCurrency(data.totals.discount)}</td></tr>
     <tr class="grand"><td>REVENUE</td><td class="r">${formatCurrency(data.totals.revenue)}</td></tr>
   </table>
-  <hr/>
-  <h2>Sales by Day</h2>
+  <hr/>`
+      : ''
+  }
+  ${
+    sections.byDay
+      ? `<h2>Sales by Day</h2>
   <table><thead><tr><th>Day</th><th class="c">Bills</th><th class="r">Amount</th></tr></thead><tbody>${dayRows}</tbody></table>
-  <hr/>
-  <h2>Top Items</h2>
-  <table><thead><tr><th>Item</th><th class="c">Qty</th><th class="r">Amount</th></tr></thead><tbody>${topRows}</tbody></table>
-  <hr/>
+  <hr/>`
+      : ''
+  }
+  ${
+    sections.byHour
+      ? `<h2>Sales by Hour</h2>
+  <table><thead><tr><th>Hour</th><th class="c">Bills</th><th class="r">Amount</th></tr></thead><tbody>${hourRows}</tbody></table>
+  <hr/>`
+      : ''
+  }
+  ${
+    sections.items
+      ? `<h2>${itemsHeading(sections.itemsLimit)}</h2>
+  <table><thead><tr><th>Item</th><th class="c">Qty</th><th class="r">Amount</th></tr></thead><tbody>${itemRows}</tbody></table>
+  <hr/>`
+      : ''
+  }
   <p class="credit">${DEVELOPER_CREDIT}</p>
   </body></html>`;
 }
@@ -340,24 +536,56 @@ export function registerPrintHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle(
     'print:product-barcodes',
     async (_, items: IBarcodePrintItemInput[]) => {
-      await printHtml(await barcodeHtml(items));
+      await printHtml(await barcodeHtml(items), 'default');
+      return { ok: true };
+    },
+  );
+
+  const reportHtml = (
+    data: IReportSummary,
+    format: ReportPrintFormat,
+    sections: TReportSections,
+  ) =>
+    (format === 'receipt' ? reportReceiptHtml : reportA4Html)(
+      data,
+      getSettings(),
+      getLogoDataUri(),
+      sections,
+    );
+
+  ipcMain.handle(
+    'print:report',
+    async (
+      _,
+      data: IReportSummary,
+      format: ReportPrintFormat = 'a4',
+      sections: TReportSections = ALL_SECTIONS,
+    ) => {
+      await printHtml(
+        reportHtml(data, format, sections),
+        format === 'receipt' ? 'receipt' : 'A4',
+      );
       return { ok: true };
     },
   );
 
   ipcMain.handle(
-    'print:report',
-    async (_, data: IReportSummary, format: ReportPrintFormat = 'a4') => {
-      const settings = getSettings();
-      const logo = getLogoDataUri();
-      if (format === 'receipt') {
-        await printHtml(reportReceiptHtml(data, settings, logo), 'receipt');
-      } else {
-        await printHtml(reportA4Html(data, settings, logo), 'A4');
-      }
-      return { ok: true };
+    'print:report-pdf',
+    async (
+      _,
+      data: IReportSummary,
+      format: ReportPrintFormat = 'a4',
+      sections: TReportSections = ALL_SECTIONS,
+    ) => {
+      const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, {
+        title: 'Save as PDF',
+        defaultPath: `sales-report-${data.from}-to-${data.to}.pdf`,
+        filters: [{ name: 'PDF', extensions: ['pdf'] }],
+      });
+      if (canceled || !filePath) return { ok: true, saved: false };
+      await savePdf(reportHtml(data, format, sections), format, filePath);
+      shell.openPath(filePath);
+      return { ok: true, saved: true };
     },
   );
-
-  void mainWindow;
 }

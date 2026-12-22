@@ -27,7 +27,7 @@ export function registerReportsHandlers(): void {
         )
         .get(from, to);
 
-      const topItems = db
+      const allItems = db
         .prepare(
           `SELECT
             bi.name,
@@ -37,10 +37,10 @@ export function registerReportsHandlers(): void {
           JOIN bills b ON b.id = bi.bill_id
           WHERE date(b.created_at) BETWEEN ? AND ?
           GROUP BY bi.name
-          ORDER BY amount DESC
-          LIMIT 10`,
+          ORDER BY amount DESC`,
         )
         .all(from, to);
+      const topItems = allItems.slice(0, 10);
 
       const paymentsByDay = db
         .prepare(
@@ -68,7 +68,15 @@ export function registerReportsHandlers(): void {
         )
         .all(from, to);
 
-      return { from, to, totals, topItems, paymentsByDay, salesByHour };
+      return {
+        from,
+        to,
+        totals,
+        topItems,
+        paymentsByDay,
+        salesByHour,
+        allItems,
+      };
     },
   );
 }

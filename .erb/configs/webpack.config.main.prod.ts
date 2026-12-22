@@ -4,6 +4,7 @@
 
 import path from 'path';
 import webpack from 'webpack';
+import dotenv from 'dotenv';
 import { merge } from 'webpack-merge';
 import TerserPlugin from 'terser-webpack-plugin';
 import { BundleAnalyzerPlugin } from 'webpack-bundle-analyzer';
@@ -14,6 +15,15 @@ import deleteSourceMaps from '../scripts/delete-source-maps';
 
 checkNodeEnv('production');
 deleteSourceMaps();
+
+dotenv.config({ path: path.join(__dirname, '../../.env') });
+
+// Without this secret, shops that forget their PIN could never be reset.
+if (!process.env.PIN_RESET_SECRET) {
+  throw new Error(
+    'PIN_RESET_SECRET is not set. Add it to .env (local) or the repo secrets (CI) before building.',
+  );
+}
 
 const configuration: webpack.Configuration = {
   devtool: 'source-map',
@@ -66,6 +76,10 @@ const configuration: webpack.Configuration = {
 
     new webpack.DefinePlugin({
       'process.type': '"browser"',
+      // Offline PIN reset secret (see .github/copilot/skills/auth.md)
+      'process.env.PIN_RESET_SECRET': JSON.stringify(
+        process.env.PIN_RESET_SECRET,
+      ),
     }),
   ],
 

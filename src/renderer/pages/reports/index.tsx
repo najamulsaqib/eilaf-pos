@@ -58,8 +58,9 @@ function fillDays(
   data: Array<{ day: string; bills: number; amount: number }>,
 ) {
   const result: { label: string; bills: number; amount: number }[] = [];
-  const cur = new Date(from);
-  const end = new Date(to);
+  // Parse as local dates — `new Date('YYYY-MM-DD')` is UTC and shifts days
+  const cur = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T00:00:00`);
   while (cur <= end) {
     const key = localDate(cur);
     const found = data.find((d) => d.day === key);

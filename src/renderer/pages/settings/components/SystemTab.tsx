@@ -15,9 +15,10 @@ import Button from '@components/ui/Button';
 import ConfirmDialog from '@components/ui/ConfirmDialog';
 import { updaterApi, backupApi } from '@services/db';
 import { PanelHeader, SectionLabel, SettingsRow } from './_shared';
-
-const DEVELOPER_NAME = 'Eilaf Labs';
-const DEVELOPER_PHONE = '+44 7438 890432';
+import {
+  DEVELOPER_NAME,
+  DEVELOPER_PHONE,
+} from '../../../../shared/developer';
 
 export default function SystemTab() {
   const { t } = useTranslation();

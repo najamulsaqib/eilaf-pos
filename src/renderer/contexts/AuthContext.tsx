@@ -7,10 +7,14 @@ import {
   useState,
   ReactNode,
 } from 'react';
-import { authApi, type PinResult } from '@services/db';
+import { activationApi, authApi, type PinResult } from '@services/db';
 
 interface AuthContextValue {
   loading: boolean;
+  /** Whether this device has been registered with Eilaf Labs. */
+  activated: boolean;
+  /** One-time device registration with a code from Eilaf Labs. */
+  activate: (code: string) => Promise<PinResult>;
   /** Whether a local PIN has been configured. */
   pinEnabled: boolean;
   /** Whether the app is currently accessible (always true when no PIN is set). */
@@ -19,17 +23,28 @@ interface AuthContextValue {
   lock: () => void;
   setPin: (currentPin: string | null, newPin: string) => Promise<PinResult>;
   removePin: (currentPin: string) => Promise<PinResult>;
+  /** Developer reset: remove the PIN using a code from Eilaf Labs. */
+  resetWithCode: (code: string) => Promise<PinResult>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
+  const [activated, setActivated] = useState(false);
   const [pinEnabled, setPinEnabled] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
 
   useEffect(() => {
     (async () => {
+      try {
+        // Fails closed: an unregistered or unreadable state shows the
+        // registration screen.
+        const activation = await activationApi.status();
+        setActivated(activation.activated);
+      } catch {
+        setActivated(false);
+      }
       try {
         const status = await authApi.status();
         setPinEnabled(status.pinEnabled);
@@ -42,6 +57,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       }
     })();
+  }, []);
+
+  const activate = useCallback(async (code: string) => {
+    const result = await activationApi.activate(code);
+    if (result.ok) setActivated(true);
+    return result;
   }, []);
 
   const unlock = useCallback(async (pin: string) => {
@@ -72,9 +93,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result;
   }, []);
 
+  const resetWithCode = useCallback(async (code: string) => {
+    const result = await authApi.resetWithCode(code);
+    if (result.ok) {
+      setPinEnabled(false);
+      setUnlocked(true);
+    }
+    return result;
+  }, []);
+
   const value = useMemo(
-    () => ({ loading, pinEnabled, unlocked, unlock, lock, setPin, removePin }),
-    [loading, pinEnabled, unlocked, unlock, lock, setPin, removePin],
+    () => ({
+      loading,
+      activated,
+      activate,
+      pinEnabled,
+      unlocked,
+      unlock,
+      lock,
+      setPin,
+      removePin,
+      resetWithCode,
+    }),
+    [
+      loading,
+      activated,
+      activate,
+      pinEnabled,
+      unlocked,
+      unlock,
+      lock,
+      setPin,
+      removePin,
+      resetWithCode,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

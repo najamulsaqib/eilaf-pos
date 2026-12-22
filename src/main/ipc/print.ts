@@ -3,8 +3,17 @@ import fs from 'fs';
 import bwipjs from 'bwip-js';
 import { getDb } from '../db/database';
 import { getLogoDataUri } from './logo';
+import { DEVELOPER_CREDIT } from '../../shared/developer';
 
-const DEVELOPER_CREDIT = 'All rights reserved to Eilaf Labs - +44 7438 890432';
+/** Escape user-entered text before interpolating it into print HTML. */
+function esc(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function getSettings(): Record<string, string> {
   const rows = getDb()
@@ -85,7 +94,7 @@ function billHtml(
   const itemRows = (bill.items ?? [])
     .map(
       (i) => `<tr>
-        <td>${i.name}${i.unit ? ` <small>(${i.unit})</small>` : ''}</td>
+        <td>${esc(i.name)}${i.unit ? ` <small>(${esc(i.unit)})</small>` : ''}</td>
         <td style="text-align:center">${i.quantity}</td>
         <td style="text-align:right">${formatCurrency(i.price)}</td>
         <td style="text-align:right">${formatCurrency(i.total)}</td>
@@ -114,12 +123,12 @@ function billHtml(
   </style>
   </head><body>
   ${logoDataUri ? `<div class="logo"><img src="${logoDataUri}" /></div>` : ''}
-  ${showBusiness && businessName ? `<h1>${businessName}</h1>` : '<h1>Receipt</h1>'}
-  ${showBusiness && address ? `<p class="sub">${address}</p>` : ''}
-  ${showBusiness && phone ? `<p class="sub">${phone}</p>` : ''}
+  ${showBusiness && businessName ? `<h1>${esc(businessName)}</h1>` : '<h1>Receipt</h1>'}
+  ${showBusiness && address ? `<p class="sub">${esc(address)}</p>` : ''}
+  ${showBusiness && phone ? `<p class="sub">${esc(phone)}</p>` : ''}
   <hr/>
-  <p class="sub">Bill: ${bill.bill_number} &nbsp;|&nbsp; ${new Date(bill.created_at).toLocaleString()}</p>
-  ${bill.customer_name ? `<p class="sub">Customer: ${bill.customer_name}</p>` : ''}
+  <p class="sub">Bill: ${esc(bill.bill_number)} &nbsp;|&nbsp; ${new Date(bill.created_at).toLocaleString()}</p>
+  ${bill.customer_name ? `<p class="sub">Customer: ${esc(bill.customer_name)}</p>` : ''}
   <hr/>
   <table>
     <thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Total</th></tr></thead>
@@ -131,7 +140,7 @@ function billHtml(
     ${bill.discount ? `<tr><td class="label">Discount</td><td style="text-align:right">-${formatCurrency(bill.discount)}</td></tr>` : ''}
     <tr class="grand"><td>TOTAL</td><td style="text-align:right">${formatCurrency(bill.total)}</td></tr>
   </table>
-  ${footer ? `<hr/><p class="footer">${footer}</p>` : ''}
+  ${footer ? `<hr/><p class="footer">${esc(footer)}</p>` : ''}
   <p class="credit">${DEVELOPER_CREDIT}</p>
   </body></html>`;
 }
@@ -142,13 +151,13 @@ function reportRows(data: IReportSummary) {
   const topRows = data.topItems
     .map(
       (i) =>
-        `<tr><td>${i.name}</td><td class="c">${i.qty}</td><td class="r">${formatCurrency(i.amount)}</td></tr>`,
+        `<tr><td>${esc(i.name)}</td><td class="c">${i.qty}</td><td class="r">${formatCurrency(i.amount)}</td></tr>`,
     )
     .join('');
   const dayRows = data.paymentsByDay
     .map(
       (d) =>
-        `<tr><td>${d.day}</td><td class="c">${d.bills}</td><td class="r">${formatCurrency(d.amount)}</td></tr>`,
+        `<tr><td>${esc(d.day)}</td><td class="c">${d.bills}</td><td class="r">${formatCurrency(d.amount)}</td></tr>`,
     )
     .join('');
   const empty = '<tr><td colspan="3" class="c muted">No data</td></tr>';
@@ -170,7 +179,7 @@ function reportA4Html(
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
     body { font-family: Arial, sans-serif; font-size: 12px; color: #222; margin: 0; }
-    .page { min-height: calc(297mm - 28mm); display: flex; flex-direction: column; }
+    .page { min-height: calc(297mm - 28mm - 4mm); display: flex; flex-direction: column; }
     .content { flex: 1; }
     header { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #222; padding-bottom: 10px; margin-bottom: 14px; }
     header img { max-height: 56px; max-width: 160px; object-fit: contain; }
@@ -193,12 +202,12 @@ function reportA4Html(
   <header>
     ${logoDataUri ? `<img src="${logoDataUri}" />` : ''}
     <div>
-      <h1>${businessName}</h1>
-      ${address ? `<p class="sub">${address}</p>` : ''}
-      ${phone ? `<p class="sub">${phone}</p>` : ''}
+      <h1>${esc(businessName)}</h1>
+      ${address ? `<p class="sub">${esc(address)}</p>` : ''}
+      ${phone ? `<p class="sub">${esc(phone)}</p>` : ''}
     </div>
   </header>
-  <p class="period"><strong>Sales Report</strong> &nbsp;|&nbsp; ${data.from} to ${data.to}</p>
+  <p class="period"><strong>Sales Report</strong> &nbsp;|&nbsp; ${esc(data.from)} to ${esc(data.to)}</p>
   <div class="stats">
     <div class="stat"><div class="val">${data.totals.bills_count}</div><div class="lbl">Total Bills</div></div>
     <div class="stat"><div class="val">${formatCurrency(data.totals.subtotal)}</div><div class="lbl">Subtotal</div></div>
@@ -241,9 +250,9 @@ function reportReceiptHtml(
   </style>
   </head><body>
   ${logoDataUri ? `<div class="logo"><img src="${logoDataUri}" /></div>` : ''}
-  <h1>${businessName}</h1>
+  <h1>${esc(businessName)}</h1>
   <p class="sub">Sales Report</p>
-  <p class="sub">${data.from} to ${data.to}</p>
+  <p class="sub">${esc(data.from)} to ${esc(data.to)}</p>
   <hr/>
   <table class="totals">
     <tr><td>Total Bills</td><td class="r">${data.totals.bills_count}</td></tr>
@@ -283,13 +292,13 @@ async function barcodeHtml(items: IBarcodePrintItemInput[]): Promise<string> {
           });
           imgTag = `<img src="data:image/png;base64,${png.toString('base64')}" style="max-width:100%;height:auto;" />`;
         } catch {
-          imgTag = `<div class="barcode-text">${item.barcode}</div>`;
+          imgTag = `<div class="barcode-text">${esc(item.barcode)}</div>`;
         }
         const label = `
           <div class="label">
-            <div class="name">${item.name}</div>
+            <div class="name">${esc(item.name)}</div>
             ${imgTag}
-            ${item.price != null ? `<div class="price">Rs ${item.price}${item.unit ? ` / ${item.unit}` : ''}</div>` : ''}
+            ${item.price != null ? `<div class="price">Rs ${esc(item.price)}${item.unit ? ` / ${esc(item.unit)}` : ''}</div>` : ''}
           </div>`;
         return Array(item.copies ?? 1)
           .fill(label)

@@ -42,7 +42,7 @@ Deep documentation for each domain lives in `.github/copilot/skills/`. Read the 
 | [react.md](.github/copilot/skills/react.md)             | UI components, hooks patterns, routing, and React best practices     |
 | [sqlite.md](.github/copilot/skills/sqlite.md)           | SQLite architecture, repositories, transactions, and IPC boundaries  |
 | [data-layer.md](.github/copilot/skills/data-layer.md)   | POS data conventions, row mapping, validation, and mutation patterns |
-| [auth.md](.github/copilot/skills/auth.md)               | Offline PIN lock (set/change/remove PIN, lock screen)                |
+| [auth.md](.github/copilot/skills/auth.md)               | Device registration and offline PIN lock (set/change/remove, reset)  |
 | [electron.md](.github/copilot/skills/electron.md)       | Main/renderer boundaries, IPC communication, native desktop features |
 | [tailwindcss.md](.github/copilot/skills/tailwindcss.md) | Tailwind conventions and responsive styling                          |
 | [i18n.md](.github/copilot/skills/i18n.md)               | Localization, Urdu/RTL support, adding new locales and strings       |

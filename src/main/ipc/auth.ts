@@ -1,6 +1,14 @@
 import crypto from 'crypto';
 import { ipcMain } from 'electron';
 import { getDb } from '../db/database';
+import {
+  CODE_LENGTH,
+  SUPPORT_SECRET,
+  codeMatches,
+  formatCode,
+  normalizeCode,
+  toBase32,
+} from './supportCodes';
 
 /**
  * Local, offline-only app lock.
@@ -21,6 +29,12 @@ const LOCKOUT_MS = 30_000;
 let failedAttempts = 0;
 let lockedUntil = 0;
 
+/**
+ * Offline developer reset (challenge/response, see supportCodes.ts).
+ * The request code is random, lives only in memory and is single-use.
+ */
+let resetRequestCode: string | null = null;
+
 export type PinResult =
   | { ok: true }
   | { ok: false; reason: 'invalid' | 'format' | 'locked'; retryAfterMs?: number };
@@ -40,11 +54,27 @@ function isPinEnabled(): boolean {
   return getSetting(PIN_HASH_KEY) !== null;
 }
 
-function checkPin(pin: unknown): PinResult {
-  const now = Date.now();
+function lockoutResult(now: number): PinResult | null {
   if (now < lockedUntil) {
     return { ok: false, reason: 'locked', retryAfterMs: lockedUntil - now };
   }
+  return null;
+}
+
+function registerFailure(now: number): PinResult {
+  failedAttempts += 1;
+  if (failedAttempts >= MAX_ATTEMPTS) {
+    failedAttempts = 0;
+    lockedUntil = now + LOCKOUT_MS;
+    return { ok: false, reason: 'locked', retryAfterMs: LOCKOUT_MS };
+  }
+  return { ok: false, reason: 'invalid' };
+}
+
+function checkPin(pin: unknown): PinResult {
+  const now = Date.now();
+  const locked = lockoutResult(now);
+  if (locked) return locked;
   if (typeof pin !== 'string' || !PIN_PATTERN.test(pin)) {
     return { ok: false, reason: 'format' };
   }
@@ -63,13 +93,25 @@ function checkPin(pin: unknown): PinResult {
     return { ok: true };
   }
 
-  failedAttempts += 1;
-  if (failedAttempts >= MAX_ATTEMPTS) {
-    failedAttempts = 0;
-    lockedUntil = now + LOCKOUT_MS;
-    return { ok: false, reason: 'locked', retryAfterMs: LOCKOUT_MS };
+  return registerFailure(now);
+}
+
+function checkResetCode(code: unknown): PinResult {
+  const now = Date.now();
+  const locked = lockoutResult(now);
+  if (locked) return locked;
+  if (!SUPPORT_SECRET || !resetRequestCode) {
+    return { ok: false, reason: 'invalid' };
   }
-  return { ok: false, reason: 'invalid' };
+  if (normalizeCode(code).length !== CODE_LENGTH) {
+    return { ok: false, reason: 'format' };
+  }
+  if (codeMatches('pin-reset', resetRequestCode, code)) {
+    failedAttempts = 0;
+    resetRequestCode = null; // single-use
+    return { ok: true };
+  }
+  return registerFailure(now);
 }
 
 function writePin(pin: string | null): void {
@@ -112,6 +154,25 @@ export function registerAuthHandlers(): void {
       return { ok: true };
     },
   );
+
+  // Developer reset: returns the one-time request code to read to Eilaf Labs.
+  ipcMain.handle('auth:reset-info', () => {
+    if (!SUPPORT_SECRET || !isPinEnabled()) {
+      return { available: false, requestCode: null };
+    }
+    if (!resetRequestCode) {
+      resetRequestCode = toBase32(crypto.randomBytes(5));
+    }
+    return { available: true, requestCode: formatCode(resetRequestCode) };
+  });
+
+  ipcMain.handle('auth:reset-with-code', (_, code: unknown): PinResult => {
+    if (!isPinEnabled()) return { ok: true };
+    const check = checkResetCode(code);
+    if (!check.ok) return check;
+    writePin(null);
+    return { ok: true };
+  });
 
   ipcMain.handle('auth:remove-pin', (_, currentPin: unknown): PinResult => {
     if (!isPinEnabled()) return { ok: true };

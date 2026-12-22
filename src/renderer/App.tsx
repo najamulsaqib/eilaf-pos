@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from '@contexts/AuthContext';
 import { LocaleProvider, useLocale } from '@contexts/LocaleContext';
 import { ThemeProvider, useTheme } from '@contexts/ThemeContext';
 import '@i18n/index';
+import ActivationScreen from '@pages/auth/ActivationScreen';
 import LockScreen from '@pages/auth/LockScreen';
 import BillsPage from '@pages/bills';
 import Dashboard from '@pages/dashboard';
@@ -14,7 +15,7 @@ import { Toaster } from 'sonner';
 import './styles.css';
 
 function AppRoutes() {
-  const { unlocked, loading } = useAuth();
+  const { activated, unlocked, loading } = useAuth();
 
   if (loading) {
     return (
@@ -22,6 +23,10 @@ function AppRoutes() {
         <LoadingSpinner size="lg" />
       </div>
     );
+  }
+
+  if (!activated) {
+    return <ActivationScreen />;
   }
 
   if (!unlocked) {

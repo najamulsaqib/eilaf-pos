@@ -108,6 +108,12 @@ export type PinResult =
       retryAfterMs?: number;
     };
 
+export const activationApi = {
+  status: () => window.electron.activation.status(),
+  activate: (code: string) =>
+    window.electron.activation.activate(code) as Promise<PinResult>,
+};
+
 export const authApi = {
   status: () => window.electron.auth.status(),
   verifyPin: (pin: string) =>
@@ -116,4 +122,7 @@ export const authApi = {
     window.electron.auth.setPin(currentPin, newPin) as Promise<PinResult>,
   removePin: (currentPin: string) =>
     window.electron.auth.removePin(currentPin) as Promise<PinResult>,
+  resetInfo: () => window.electron.auth.resetInfo(),
+  resetWithCode: (code: string) =>
+    window.electron.auth.resetWithCode(code) as Promise<PinResult>,
 };

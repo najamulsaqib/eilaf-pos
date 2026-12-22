@@ -58,7 +58,7 @@ export default function PinInput({
           const filled = i < value.length;
           const active = i === value.length && !disabled;
           let border = 'border-edge-strong';
-          if (error) border = 'border-red-400';
+          if (error) border = 'border-stat-red-border';
           else if (active) border = 'border-primary-500 ring-2 ring-primary-500/20';
           return (
             <div

@@ -28,6 +28,12 @@ const electronHandler = {
     checkForUpdates: () => ipcRenderer.invoke('updater:checkForUpdates'),
     getVersion: () => ipcRenderer.invoke('updater:getVersion'),
   },
+  activation: {
+    status: (): Promise<{ activated: boolean; deviceCode: string | null }> =>
+      ipcRenderer.invoke('activation:status'),
+    activate: (code: string): Promise<unknown> =>
+      ipcRenderer.invoke('activation:activate', code),
+  },
   auth: {
     status: (): Promise<{ pinEnabled: boolean }> =>
       ipcRenderer.invoke('auth:status'),
@@ -37,6 +43,10 @@ const electronHandler = {
       ipcRenderer.invoke('auth:set-pin', currentPin, newPin),
     removePin: (currentPin: string): Promise<unknown> =>
       ipcRenderer.invoke('auth:remove-pin', currentPin),
+    resetInfo: (): Promise<{ available: boolean; requestCode: string | null }> =>
+      ipcRenderer.invoke('auth:reset-info'),
+    resetWithCode: (code: string): Promise<unknown> =>
+      ipcRenderer.invoke('auth:reset-with-code', code),
   },
   db: {
     products: {

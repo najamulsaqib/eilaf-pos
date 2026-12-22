@@ -23,6 +23,7 @@ import { registerReportsHandlers } from './ipc/reports';
 import { registerUpdaterHandlers, applyStoredChannel } from './ipc/updater';
 import { registerBackupHandlers } from './ipc/backup';
 import { registerLogoHandlers } from './ipc/logo';
+import { registerActivationHandlers } from './ipc/activation';
 import { registerAuthHandlers } from './ipc/auth';
 
 class AppUpdater {
@@ -51,6 +52,7 @@ applyStoredChannel();
 registerBackupHandlers();
 registerLogoHandlers();
 registerAuthHandlers();
+registerActivationHandlers();
 
 if (process.env.NODE_ENV === 'production') {
   const sourceMapSupport = require('source-map-support');

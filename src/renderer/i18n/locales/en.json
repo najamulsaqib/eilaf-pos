@@ -261,7 +261,6 @@
     "from": "From",
     "to": "To",
     "generate": "Generate",
-    "print": "Print Report",
     "export": "Export",
     "exportTitle": "Export Report",
     "exportDesc": "Choose a page layout for the printed report.",
@@ -301,13 +300,32 @@
     "lock": {
       "subtitle": "Enter your PIN to unlock",
       "label": "4-digit PIN",
-      "submit": "Unlock"
+      "submit": "Unlock",
+      "forgot": "Forgot PIN?"
     },
     "pin": {
       "invalid": "Incorrect PIN. Please try again.",
       "format": "PIN must be exactly 4 digits.",
       "mismatch": "PINs do not match.",
       "locked": "Too many attempts. Try again in {{seconds}} seconds."
+    },
+    "reset": {
+      "subtitle": "Reset your PIN",
+      "instructions": "Call {{name}} and read them the request code below. They will give you a reset code.",
+      "requestCode": "Request code",
+      "resetCode": "Reset code",
+      "submit": "Reset PIN",
+      "invalid": "That reset code is not valid for this request.",
+      "unavailable": "PIN reset is not available in this build. Please contact the developer.",
+      "back": "Back to PIN"
+    },
+    "activate": {
+      "subtitle": "Register this device",
+      "instructions": "This copy of the app needs to be registered before first use. Call {{name}} and read out the device code below. They will give you an activation code for this computer.",
+      "deviceCode": "Device code",
+      "code": "Activation code",
+      "submit": "Activate",
+      "invalid": "That activation code is not valid for this device."
     }
   }
 }

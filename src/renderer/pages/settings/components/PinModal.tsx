@@ -81,7 +81,7 @@ export default function PinModal({ mode, onClose }: PinModalProps) {
   return (
     <Modal
       isOpen={mode !== null}
-      onClose={onClose}
+      onClose={() => !busy && onClose()}
       title={mode ? t(titleKey[mode]) : ''}
       description={
         mode === 'remove'

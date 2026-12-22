@@ -66,6 +66,8 @@ jobs:
         run: pnpm install
 
       - name: Build
+        env:
+          PIN_RESET_SECRET: ${{ secrets.PIN_RESET_SECRET }}
         run: pnpm run build
 
       - name: Package

@@ -4,6 +4,7 @@
 
 import path from 'path';
 import webpack from 'webpack';
+import dotenv from 'dotenv';
 import { BundleAnalyzerPlugin } from 'webpack-bundle-analyzer';
 import { merge } from 'webpack-merge';
 import checkNodeEnv from '../scripts/check-node-env';
@@ -15,6 +16,8 @@ import webpackPaths from './webpack.paths';
 if (process.env.NODE_ENV === 'production') {
   checkNodeEnv('development');
 }
+
+dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const configuration: webpack.Configuration = {
   devtool: 'inline-source-map',
@@ -46,6 +49,10 @@ const configuration: webpack.Configuration = {
 
     new webpack.DefinePlugin({
       'process.type': '"browser"',
+      // Offline PIN reset secret (see .github/copilot/skills/auth.md)
+      'process.env.PIN_RESET_SECRET': JSON.stringify(
+        process.env.PIN_RESET_SECRET ?? '',
+      ),
     }),
   ],
 

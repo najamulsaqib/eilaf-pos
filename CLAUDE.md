@@ -7,9 +7,9 @@ eilaf-pos is an Electron desktop application for point-of-sale operations.
 Core architecture:
 
 - Business data is local-first with SQLite (`better-sqlite3`)
-- Supabase is used only for authentication flows (login/session/password reset)
+- Fully offline: no online sign-in. Access is protected by an optional local 4-digit PIN
 
-**Stack:** Electron · React 19 · TypeScript · SQLite (`better-sqlite3`) · Supabase Auth · React Query · TailwindCSS · Heroicons · Sonner · i18next (Urdu/RTL)
+**Stack:** Electron · React 19 · TypeScript · SQLite (`better-sqlite3`) · React Query · TailwindCSS · Heroicons · Sonner · i18next (Urdu/RTL)
 
 ---
 
@@ -19,9 +19,11 @@ All coding standards, naming conventions, and architecture rules are defined in 
 
 Key rules to internalize before writing any code:
 
+- **No `dark:` variants in components** — all theming lives in `styles.css`; add new themes there as a single CSS class block
+- **Use semantic color tokens** — `bg-surface`, `text-ink`, `border-edge`, `ring-focus-ring`, `stat-*` etc. instead of hardcoded colors (`bg-white`, `text-slate-*`, `blue-*`)
 - **No direct database calls in pages/components** — renderer accesses data through hooks/services and IPC only
 - **No direct `better-sqlite3` usage in renderer** — SQLite access belongs to `src/main/db/`
-- **Supabase is auth-only** — do not use Supabase for POS business tables
+- **Offline only** — no online auth or remote data services; PIN lock lives in `src/main/ipc/auth.ts` + `AuthContext`
 - **No native `<select>` elements** — always use `SelectField` from `@components/ui/SelectField`
 - **No raw `<button>` for actions** — use `Button`, `IconButton`, or `DropdownMenu`
 - **All components are default exports** — `import Button from '@components/ui/Button'`, never named imports for UI components
@@ -40,7 +42,7 @@ Deep documentation for each domain lives in `.github/copilot/skills/`. Read the 
 | [react.md](.github/copilot/skills/react.md)             | UI components, hooks patterns, routing, and React best practices     |
 | [sqlite.md](.github/copilot/skills/sqlite.md)           | SQLite architecture, repositories, transactions, and IPC boundaries  |
 | [data-layer.md](.github/copilot/skills/data-layer.md)   | POS data conventions, row mapping, validation, and mutation patterns |
-| [supabase.md](.github/copilot/skills/supabase.md)       | Supabase authentication only (login/session/reset password)          |
+| [auth.md](.github/copilot/skills/auth.md)               | Device registration and offline PIN lock (set/change/remove, reset)  |
 | [electron.md](.github/copilot/skills/electron.md)       | Main/renderer boundaries, IPC communication, native desktop features |
 | [tailwindcss.md](.github/copilot/skills/tailwindcss.md) | Tailwind conventions and responsive styling                          |
 | [i18n.md](.github/copilot/skills/i18n.md)               | Localization, Urdu/RTL support, adding new locales and strings       |

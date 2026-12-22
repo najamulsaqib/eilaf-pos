@@ -77,15 +77,12 @@ jobs:
 
       - name: Build
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          PIN_RESET_SECRET: ${{ secrets.PIN_RESET_SECRET }}
         run: pnpm run build
 
       - name: Package
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: pnpm exec electron-builder --win --publish never
 
       - name: Zip installer

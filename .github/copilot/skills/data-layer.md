@@ -72,9 +72,9 @@ function mapRow(row: SaleRow): Sale {
 - Pages/components do not contain persistence logic
 - Use React Query for async cache and invalidation
 
-## Supabase Boundary
+## Offline Boundary
 
-Supabase is auth-only in this project. Data-layer logic for POS entities must not depend on Supabase tables.
+The app is fully offline. Data-layer logic must not depend on any remote service; all persistence goes through SQLite + IPC.
 
 ## Checklist
 

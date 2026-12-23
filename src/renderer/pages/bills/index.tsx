@@ -88,11 +88,18 @@ export default function BillsPage() {
       id: 'customer_name',
       header: t('bills.customer'),
       render: (b: IBill) => (
-        <span
-          className={b.customer_name ? 'text-ink' : 'text-ink-faint italic'}
-        >
-          {b.customer_name || t('bills.noCustomer')}
-        </span>
+        <div>
+          <span
+            className={b.customer_name ? 'text-ink' : 'text-ink-faint italic'}
+          >
+            {b.customer_name || t('bills.noCustomer')}
+          </span>
+          {b.customer_phone && (
+            <p className="text-xs text-ink-faint">
+              <bdi dir="ltr">{b.customer_phone}</bdi>
+            </p>
+          )}
+        </div>
       ),
     },
     {

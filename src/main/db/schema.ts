@@ -79,6 +79,7 @@ export function initSchema(): void {
   ensureColumn('products', 'barcode', 'TEXT');
   ensureColumn('bill_items', 'unit', 'TEXT');
   ensureColumn('bills', 'deleted_at', 'TEXT');
+  ensureColumn('bills', 'customer_phone', 'TEXT');
 
   const productsWithoutOptions = db
     .prepare(

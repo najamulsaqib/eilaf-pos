@@ -74,6 +74,8 @@ export default function Dashboard() {
     setCart,
     customerName,
     setCustomerName,
+    customerPhone,
+    setCustomerPhone,
     discount,
     setDiscount,
   } = useCart();
@@ -279,6 +281,7 @@ export default function Dashboard() {
   const clearCart = () => {
     setCart([]);
     setCustomerName('');
+    setCustomerPhone('');
     setDiscount('');
   };
 
@@ -482,11 +485,13 @@ export default function Dashboard() {
         <CartPanel
           cart={cart}
           customerName={customerName}
+          customerPhone={customerPhone}
           discount={discount}
           subtotal={subtotal}
           discountAmt={discountAmt}
           total={cartTotal}
           onCustomerNameChange={setCustomerName}
+          onCustomerPhoneChange={setCustomerPhone}
           onDiscountChange={setDiscount}
           onClearCart={clearCart}
           onChangeQty={changeQty}

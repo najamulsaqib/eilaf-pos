@@ -34,6 +34,7 @@ interface IBill {
   id: number;
   bill_number: string;
   customer_name: string | null;
+  customer_phone?: string | null;
   subtotal: number;
   discount: number;
   total: number;
@@ -56,6 +57,7 @@ interface ICartItem {
 interface ICartState {
   items: ICartItem[];
   customerName: string;
+  customerPhone?: string;
   discount: string;
 }
 
@@ -90,6 +92,7 @@ interface IUpdateProductData {
 
 interface ICreateBillData {
   customer_name?: string;
+  customer_phone?: string;
   items: ICartItem[];
   discount?: number;
   notes?: string;

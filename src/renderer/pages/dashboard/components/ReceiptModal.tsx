@@ -151,6 +151,11 @@ export default function ReceiptModal({
                 <p className="truncate text-sm font-medium text-ink">
                   {receipt.customer_name || t('bills.noCustomer')}
                 </p>
+                {receipt.customer_phone && (
+                  <p dir="ltr" className="text-sm text-ink-faint">
+                    {receipt.customer_phone}
+                  </p>
+                )}
               </div>
 
               <div className="flex gap-4 shrink-0 items-center">

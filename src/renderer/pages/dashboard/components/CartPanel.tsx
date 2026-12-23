@@ -6,6 +6,7 @@ import { MinusIcon, PlusIcon } from '@heroicons/react/20/solid';
 import {
   DocumentTextIcon,
   TrashIcon,
+  PhoneIcon,
   UserIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
@@ -17,11 +18,13 @@ import { toast } from 'sonner';
 type CartPanelProps = {
   cart: ICartItem[];
   customerName: string;
+  customerPhone: string;
   discount: string;
   subtotal: number;
   discountAmt: number;
   total: number;
   onCustomerNameChange: (value: string) => void;
+  onCustomerPhoneChange: (value: string) => void;
   onDiscountChange: (value: string) => void;
   onClearCart: () => void;
   onChangeQty: (idx: number, delta: number) => void;
@@ -46,11 +49,13 @@ function fmtQty(n: number): string {
 export default function CartPanel({
   cart,
   customerName,
+  customerPhone,
   discount,
   subtotal,
   discountAmt,
   total,
   onCustomerNameChange,
+  onCustomerPhoneChange,
   onDiscountChange,
   onClearCart,
   onChangeQty,
@@ -93,6 +98,7 @@ export default function CartPanel({
       const snapshot = [...cart];
       const bill = await billsApi.create({
         customer_name: customerName.trim() || undefined,
+        customer_phone: customerPhone.trim() || undefined,
         items: cart,
         discount: discountAmt || undefined,
       });
@@ -134,9 +140,24 @@ export default function CartPanel({
             id="cart-customer"
             type="text"
             value={customerName}
-            onKeyDown={(e) => e.key === 'Enter' && focusSearch()}
+            onKeyDown={(e) =>
+              e.key === 'Enter' &&
+              document.getElementById('cart-phone')?.focus()
+            }
             onChange={(e) => onCustomerNameChange(e.target.value)}
             placeholder={t('pos.customer')}
+            className="w-full rounded-xl border border-edge bg-surface-muted py-2 pe-3 ps-9 text-sm text-ink placeholder:text-ink-ghost focus:outline-none focus:ring-2 focus:ring-primary-500"
+          />
+        </div>
+        <div className="relative mt-2">
+          <PhoneIcon className="pointer-events-none absolute inset-s-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-ghost" />
+          <input
+            id="cart-phone"
+            type="tel"
+            value={customerPhone}
+            onKeyDown={(e) => e.key === 'Enter' && focusSearch()}
+            onChange={(e) => onCustomerPhoneChange(e.target.value)}
+            placeholder={t('pos.customerPhone')}
             className="w-full rounded-xl border border-edge bg-surface-muted py-2 pe-3 ps-9 text-sm text-ink placeholder:text-ink-ghost focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>

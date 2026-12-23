@@ -5,6 +5,7 @@ import { cartApi } from '@services/db';
 export function useCart() {
   const [cart, setCart] = useState<ICartItem[]>([]);
   const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [discount, setDiscount] = useState('');
   const [loaded, setLoaded] = useState(false);
 
@@ -15,6 +16,7 @@ export function useCart() {
         if (saved) {
           setCart(saved.items);
           setCustomerName(saved.customerName);
+          setCustomerPhone(saved.customerPhone ?? '');
           setDiscount(saved.discount);
         }
         return setLoaded(true);
@@ -27,16 +29,18 @@ export function useCart() {
     // Saving before the load finishes would overwrite the stored cart
     if (!loaded) return;
     cartApi
-      .save({ items: cart, customerName, discount })
+      .save({ items: cart, customerName, customerPhone, discount })
       // eslint-disable-next-line no-console
       .catch((err) => console.error('Error saving cart:', err));
-  }, [loaded, cart, customerName, discount]);
+  }, [loaded, cart, customerName, customerPhone, discount]);
 
   return {
     cart,
     setCart,
     customerName,
     setCustomerName,
+    customerPhone,
+    setCustomerPhone,
     discount,
     setDiscount,
   };

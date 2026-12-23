@@ -33,10 +33,11 @@ export function registerBillHandlers(): void {
         conditions.push(
           `(b.bill_number LIKE ? ESCAPE '\\'
             OR b.customer_name LIKE ? ESCAPE '\\'
+            OR b.customer_phone LIKE ? ESCAPE '\\'
             OR EXISTS (SELECT 1 FROM bill_items s
                        WHERE s.bill_id = b.id AND s.name LIKE ? ESCAPE '\\'))`,
         );
-        params.push(like, like, like);
+        params.push(like, like, like, like);
       }
       const where = conditions.join(' AND ');
       const bills = db
@@ -73,6 +74,7 @@ export function registerBillHandlers(): void {
       _,
       data: {
         customer_name?: string;
+        customer_phone?: string;
         items: Array<{
           product_id?: number;
           name: string;
@@ -93,12 +95,13 @@ export function registerBillHandlers(): void {
       return db.transaction(() => {
         const { lastInsertRowid: billId } = db
           .prepare(
-            `INSERT INTO bills (bill_number, customer_name, subtotal, discount, total, notes)
-             VALUES (?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO bills (bill_number, customer_name, customer_phone, subtotal, discount, total, notes)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
           )
           .run(
             billNumber,
             data.customer_name ?? null,
+            data.customer_phone ?? null,
             subtotal,
             discount,
             total,

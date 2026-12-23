@@ -58,7 +58,7 @@ async function receiptPageSize(win: BrowserWindow) {
 
 // Thermal overrides: fit the 72mm printable width, with large solid black text
 const RECEIPT_CSS = `
-    body { box-sizing: border-box; max-width: none; padding: 0 ${RECEIPT_SIDE_PADDING_MM}mm; font-size: 14px; font-weight: bold; }
+    body { box-sizing: border-box; max-width: none; padding: 0 ${RECEIPT_SIDE_PADDING_MM}mm 8mm; font-size: 14px; font-weight: bold; }
     * { color: #000 !important; }
     h1 { font-size: 18px; }
     .sub, .footer, th { font-size: 12px; }
@@ -277,6 +277,7 @@ function billHtml(
   <hr/>
   <p class="sub">Bill: ${esc(bill.bill_number)} &nbsp;|&nbsp; ${new Date(bill.created_at).toLocaleString()}</p>
   ${bill.customer_name ? `<p class="sub">Customer: ${esc(bill.customer_name)}</p>` : ''}
+  ${bill.customer_phone ? `<p class="sub">Phone: ${esc(bill.customer_phone)}</p>` : ''}
   <hr/>
   <table>
     <thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Total</th></tr></thead>

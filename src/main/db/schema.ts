@@ -62,6 +62,11 @@ export function initSchema(): void {
       quantity   REAL    NOT NULL DEFAULT 1,
       total      REAL    NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS current_cart (
+      id   INTEGER PRIMARY KEY CHECK (id = 1),
+      data TEXT    NOT NULL
+    );
   `);
 
   db.exec(`
@@ -73,6 +78,7 @@ export function initSchema(): void {
 
   ensureColumn('products', 'barcode', 'TEXT');
   ensureColumn('bill_items', 'unit', 'TEXT');
+  ensureColumn('bills', 'deleted_at', 'TEXT');
 
   const productsWithoutOptions = db
     .prepare(

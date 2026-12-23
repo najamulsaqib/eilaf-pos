@@ -1,4 +1,5 @@
 import Button from '@components/ui/Button';
+import ConfirmDialog from '@components/ui/ConfirmDialog';
 import IconButton from '@components/ui/IconButton';
 import DataTable from '@components/table/DataTable';
 import LoadingSpinner from '@components/common/LoadingSpinner';
@@ -46,7 +47,7 @@ export default function ReceiptModal({
   const { t } = useTranslation();
   const [printing, setPrinting] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const isDev = process.env.NODE_ENV !== 'production';
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const handlePrint = async () => {
     if (!receipt) return;
@@ -70,6 +71,7 @@ export default function ReceiptModal({
       toast.error(t('common.error'));
     } finally {
       setDeleting(false);
+      setConfirmingDelete(false);
     }
   };
 
@@ -105,23 +107,26 @@ export default function ReceiptModal({
             </div>
 
             <div className="flex justify-between items-center">
-              {isDev && onDelete && (
+              {onDelete && (
                 <IconButton
                   variant="danger"
                   icon={TrashIcon}
-                  onClick={handleDelete}
+                  onClick={() => setConfirmingDelete(true)}
                   disabled={deleting}
+                  aria-label={t('common.delete')}
                 />
               )}
-              <div className="ms-auto">
-                <Button
-                  icon={PrinterIcon}
-                  busy={printing}
-                  onClick={handlePrint}
-                >
-                  {t('bills.print')}
-                </Button>
-              </div>
+              {!receipt.deleted_at && (
+                <div className="ms-auto">
+                  <Button
+                    icon={PrinterIcon}
+                    busy={printing}
+                    onClick={handlePrint}
+                  >
+                    {t('bills.print')}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         ) : undefined
@@ -226,6 +231,18 @@ export default function ReceiptModal({
           />
         </div>
       ) : null}
+
+      <ConfirmDialog
+        isOpen={confirmingDelete}
+        title={t('bills.deleteTitle')}
+        message={t('bills.deleteMessage')}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
+        confirmVariant="danger"
+        busy={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmingDelete(false)}
+      />
     </Modal>
   );
 }

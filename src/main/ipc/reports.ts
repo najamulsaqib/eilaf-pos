@@ -23,7 +23,8 @@ export function registerReportsHandlers(): void {
             COALESCE(SUM(discount), 0) as discount,
             COALESCE(SUM(total), 0) as revenue
           FROM bills
-          WHERE date(created_at) BETWEEN ? AND ?`,
+          WHERE date(created_at) BETWEEN ? AND ?
+            AND deleted_at IS NULL`,
         )
         .get(from, to);
 
@@ -36,6 +37,7 @@ export function registerReportsHandlers(): void {
           FROM bill_items bi
           JOIN bills b ON b.id = bi.bill_id
           WHERE date(b.created_at) BETWEEN ? AND ?
+            AND b.deleted_at IS NULL
           GROUP BY bi.name
           ORDER BY amount DESC`,
         )
@@ -50,6 +52,7 @@ export function registerReportsHandlers(): void {
             COALESCE(SUM(total), 0) as amount
           FROM bills
           WHERE date(created_at) BETWEEN ? AND ?
+            AND deleted_at IS NULL
           GROUP BY day
           ORDER BY day ASC`,
         )
@@ -63,6 +66,7 @@ export function registerReportsHandlers(): void {
             COALESCE(SUM(total), 0) as amount
           FROM bills
           WHERE date(created_at) BETWEEN ? AND ?
+            AND deleted_at IS NULL
           GROUP BY hour
           ORDER BY hour ASC`,
         )

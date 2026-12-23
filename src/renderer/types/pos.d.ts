@@ -39,6 +39,7 @@ interface IBill {
   total: number;
   notes: string | null;
   created_at: string;
+  deleted_at?: string | null;
   item_count?: number;
   items?: IBillItem[];
 }
@@ -50,6 +51,12 @@ interface ICartItem {
   allows_decimal?: boolean;
   price: number;
   quantity: number;
+}
+
+interface ICartState {
+  items: ICartItem[];
+  customerName: string;
+  discount: string;
 }
 
 interface ITodayStats {

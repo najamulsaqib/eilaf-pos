@@ -13,23 +13,46 @@ function nextBillNumber(): string {
 export function registerBillHandlers(): void {
   ipcMain.handle(
     'db:bills:list',
-    (_, opts: { page?: number; pageSize?: number } = {}) => {
+    (
+      _,
+      opts: {
+        page?: number;
+        pageSize?: number;
+        search?: string;
+        deleted?: boolean;
+      } = {},
+    ) => {
       const db = getDb();
-      const { page = 0, pageSize = 20 } = opts;
+      const { page = 0, pageSize = 20, search, deleted = false } = opts;
       const offset = page * pageSize;
+      const conditions = [`b.deleted_at IS ${deleted ? 'NOT NULL' : 'NULL'}`];
+      const params: string[] = [];
+      const term = search?.trim();
+      if (term) {
+        const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+        conditions.push(
+          `(b.bill_number LIKE ? ESCAPE '\\'
+            OR b.customer_name LIKE ? ESCAPE '\\'
+            OR EXISTS (SELECT 1 FROM bill_items s
+                       WHERE s.bill_id = b.id AND s.name LIKE ? ESCAPE '\\'))`,
+        );
+        params.push(like, like, like);
+      }
+      const where = conditions.join(' AND ');
       const bills = db
         .prepare(
           `SELECT b.*, COUNT(bi.id) as item_count
            FROM bills b
            LEFT JOIN bill_items bi ON bi.bill_id = b.id
+           WHERE ${where}
            GROUP BY b.id
-           ORDER BY b.created_at DESC
+           ORDER BY ${deleted ? 'b.deleted_at' : 'b.created_at'} DESC
            LIMIT ? OFFSET ?`,
         )
-        .all(pageSize, offset);
+        .all(...params, pageSize, offset);
       const { count } = db
-        .prepare('SELECT COUNT(*) as count FROM bills')
-        .get() as { count: number };
+        .prepare(`SELECT COUNT(*) as count FROM bills b WHERE ${where}`)
+        .get(...params) as { count: number };
       return { bills, total: count };
     },
   );
@@ -97,6 +120,7 @@ export function registerBillHandlers(): void {
             item.price * item.quantity,
           );
         }
+        db.prepare('DELETE FROM current_cart').run();
         return db.prepare('SELECT * FROM bills WHERE id = ?').get(billId);
       })();
     },
@@ -107,17 +131,20 @@ export function registerBillHandlers(): void {
       .prepare(
         `SELECT COUNT(*) as count, COALESCE(SUM(total), 0) as revenue
          FROM bills
-         WHERE date(created_at) = date('now','localtime')`,
+         WHERE date(created_at) = date('now','localtime')
+           AND deleted_at IS NULL`,
       )
       .get(),
   );
 
-  if (process.env.NODE_ENV !== 'production') {
-    ipcMain.handle('db:bills:delete', (_, id: number) => {
-      const db = getDb();
-      db.prepare('DELETE FROM bill_items WHERE bill_id = ?').run(id);
-      db.prepare('DELETE FROM bills WHERE id = ?').run(id);
-      return { ok: true };
-    });
-  }
+  // Bills are never removed, only marked as deleted
+  ipcMain.handle('db:bills:delete', (_, id: number) => {
+    getDb()
+      .prepare(
+        `UPDATE bills SET deleted_at = datetime('now','localtime')
+         WHERE id = ? AND deleted_at IS NULL`,
+      )
+      .run(id);
+    return { ok: true };
+  });
 }

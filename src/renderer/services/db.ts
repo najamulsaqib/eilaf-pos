@@ -28,9 +28,19 @@ export const productsApi = {
     window.electron.products.barcodeBulk(opts) as Promise<IBarcodeBulkItem[]>,
 };
 
+export const cartApi = {
+  get: () => db.cart.get() as Promise<ICartState | null>,
+
+  save: (data: ICartState) => db.cart.save(data) as Promise<{ ok: boolean }>,
+};
+
 export const billsApi = {
-  list: (opts?: { page?: number; pageSize?: number }) =>
-    db.bills.list(opts) as Promise<{ bills: IBill[]; total: number }>,
+  list: (opts?: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    deleted?: boolean;
+  }) => db.bills.list(opts) as Promise<{ bills: IBill[]; total: number }>,
 
   get: (id: number) => db.bills.get(id) as Promise<IBill | null>,
 
@@ -74,8 +84,7 @@ export const reportsApi = {
 };
 
 export const backupApi = {
-  export: () =>
-    window.electron.backup.export() as Promise<{ ok: boolean }>,
+  export: () => window.electron.backup.export() as Promise<{ ok: boolean }>,
   selectFile: () =>
     window.electron.backup.selectFile() as Promise<{ filePath: string | null }>,
   import: (filePath: string) =>

@@ -17,6 +17,7 @@ import { resolveHtmlPath } from './util';
 import { initSchema } from './db/schema';
 import { registerProductHandlers } from './ipc/products';
 import { registerBillHandlers } from './ipc/bills';
+import { registerCartHandlers } from './ipc/cart';
 import { registerPrintHandlers } from './ipc/print';
 import { registerSettingsHandlers } from './ipc/settings';
 import { registerReportsHandlers } from './ipc/reports';
@@ -45,6 +46,8 @@ ipcMain.on('ipc-example', async (event, arg) => {
 initSchema();
 registerProductHandlers();
 registerBillHandlers();
+registerCartHandlers();
+registerCartHandlers();
 registerSettingsHandlers();
 registerReportsHandlers();
 registerUpdaterHandlers();

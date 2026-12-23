@@ -3,7 +3,12 @@ import StatCard from '@components/common/StatCard';
 import AppLayout from '@components/layout/AppLayout';
 import DataTable from '@components/table/DataTable';
 import Pagination from '@components/table/Pagination';
-import { BanknotesIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
+import Button from '@components/ui/Button';
+import {
+  BanknotesIcon,
+  DocumentTextIcon,
+  MagnifyingGlassIcon,
+} from '@heroicons/react/24/outline';
 import { useBills } from '@hooks/useBills';
 import ReceiptModal from '@pages/dashboard/components/ReceiptModal';
 import { billsApi } from '@services/db';
@@ -37,9 +42,11 @@ export default function BillsPage() {
     loading,
     stats,
     reload,
+    search,
+    setSearch,
+    deleted,
+    setDeleted,
   } = useBills();
-
-  const isDev = process.env.NODE_ENV !== 'production';
 
   const [selected, setSelected] = useState<IBill | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -111,6 +118,19 @@ export default function BillsPage() {
         </span>
       ),
     },
+    ...(deleted
+      ? [
+          {
+            id: 'deleted_at',
+            header: t('bills.deletedOn'),
+            render: (b: IBill) => (
+              <span className="text-sm text-ink-faint">
+                {b.deleted_at ? formatDate(b.deleted_at) : ''}
+              </span>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -132,9 +152,39 @@ export default function BillsPage() {
         />
       </div>
 
+      {/* Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant={deleted ? 'secondary' : 'primary'}
+            onClick={() => setDeleted(false)}
+          >
+            {t('nav.bills')}
+          </Button>
+          <Button
+            size="sm"
+            variant={deleted ? 'primary' : 'secondary'}
+            onClick={() => setDeleted(true)}
+          >
+            {t('bills.deletedItems')}
+          </Button>
+        </div>
+        <div className="flex items-center gap-2 rounded-xl border border-edge bg-surface px-3 py-2">
+          <MagnifyingGlassIcon className="w-4 h-4 text-ink-ghost shrink-0" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('bills.search')}
+            className="w-72 bg-transparent text-sm text-ink placeholder:text-ink-ghost focus:outline-none"
+          />
+        </div>
+      </div>
+
       {/* Table */}
       <div className="rounded-xl overflow-hidden border border-edge">
-        {loading ? (
+        {loading && bills.length === 0 ? (
           <div className="flex items-center justify-center h-48">
             <LoadingSpinner size="md" />
           </div>
@@ -167,7 +217,7 @@ export default function BillsPage() {
         loading={loadingDetail}
         onClose={() => setSelected(null)}
         formatCurrency={fmt}
-        onDelete={isDev ? handleDeleteBill : undefined}
+        onDelete={selected?.deleted_at ? undefined : handleDeleteBill}
       />
     </AppLayout>
   );

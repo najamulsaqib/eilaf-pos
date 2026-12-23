@@ -102,9 +102,7 @@ function listProductsCatalog(opts: {
       : 'ORDER BY p.category, p.name';
 
   const { count } = db
-    .prepare(
-      `SELECT COUNT(*) as count FROM products p WHERE ${where}`,
-    )
+    .prepare(`SELECT COUNT(*) as count FROM products p WHERE ${where}`)
     .get(...params) as { count: number };
 
   const allCategories = (
@@ -120,6 +118,7 @@ function listProductsCatalog(opts: {
       `SELECT p.*, COALESCE(SUM(bi.quantity), 0) AS sold_qty
        FROM products p
        LEFT JOIN bill_items bi ON bi.product_id = p.id
+         AND bi.bill_id NOT IN (SELECT id FROM bills WHERE deleted_at IS NOT NULL)
        WHERE ${where}
        GROUP BY p.id
        ${orderClause}

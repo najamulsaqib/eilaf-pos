@@ -33,7 +33,10 @@ function phoneOnNewLine(text: string): string {
 type PrintPageSize = 'A4' | 'receipt' | 'default';
 
 // 80mm thermal roll; page height follows the content so it stays on one page
-const RECEIPT_WIDTH_PX = 302; // 80mm at 96dpi
+// Windows POS80 drivers use a 72mm paper (the printable width of the 80mm roll)
+const RECEIPT_WIDTH_MM = process.platform === 'win32' ? 72 : 80;
+const RECEIPT_SIDE_PADDING_MM = process.platform === 'win32' ? 2 : 5;
+const RECEIPT_WIDTH_PX = Math.round((RECEIPT_WIDTH_MM / 25.4) * 96);
 const MICRONS_PER_PX = 25400 / 96;
 
 /** Page size in microns that holds the whole receipt on a single page. */
@@ -44,7 +47,7 @@ async function receiptPageSize(win: BrowserWindow) {
   // 10mm of slack; the printer driver accepts 30mm to 3276mm
   const height = Math.ceil(px * MICRONS_PER_PX) + 10000;
   return {
-    width: 80000,
+    width: RECEIPT_WIDTH_MM * 1000,
     // on Windows a page wider than tall would be auto-rotated by the PDF printer
     height: Math.min(
       Math.max(height, process.platform === 'win32' ? 90000 : 30000),
@@ -55,7 +58,7 @@ async function receiptPageSize(win: BrowserWindow) {
 
 // Thermal overrides: fit the 72mm printable width, with large solid black text
 const RECEIPT_CSS = `
-    body { box-sizing: border-box; max-width: none; padding: 0 5mm; font-size: 14px; font-weight: bold; }
+    body { box-sizing: border-box; max-width: none; padding: 0 ${RECEIPT_SIDE_PADDING_MM}mm; font-size: 14px; font-weight: bold; }
     * { color: #000 !important; }
     h1 { font-size: 18px; }
     .sub, .footer, th { font-size: 12px; }

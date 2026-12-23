@@ -12,6 +12,7 @@ import {
   PlusCircleIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import { useCart } from '@hooks/useCart';
 import { useProductsCatalog } from '@hooks/useProductsCatalog';
 import CartPanel from '@pages/dashboard/components/CartPanel';
 import CustomItemModal from '@pages/dashboard/components/CustomItemModal';
@@ -65,9 +66,14 @@ export default function Dashboard() {
   } = useProductsCatalog();
 
   // Cart state
-  const [cart, setCart] = useState<ICartItem[]>([]);
-  const [customerName, setCustomerName] = useState('');
-  const [discount, setDiscount] = useState('');
+  const {
+    cart,
+    setCart,
+    customerName,
+    setCustomerName,
+    discount,
+    setDiscount,
+  } = useCart();
 
   // Custom item modal
   const [customOpen, setCustomOpen] = useState(false);

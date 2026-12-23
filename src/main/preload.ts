@@ -43,8 +43,10 @@ const electronHandler = {
       ipcRenderer.invoke('auth:set-pin', currentPin, newPin),
     removePin: (currentPin: string): Promise<unknown> =>
       ipcRenderer.invoke('auth:remove-pin', currentPin),
-    resetInfo: (): Promise<{ available: boolean; requestCode: string | null }> =>
-      ipcRenderer.invoke('auth:reset-info'),
+    resetInfo: (): Promise<{
+      available: boolean;
+      requestCode: string | null;
+    }> => ipcRenderer.invoke('auth:reset-info'),
     resetWithCode: (code: string): Promise<unknown> =>
       ipcRenderer.invoke('auth:reset-with-code', code),
   },
@@ -72,6 +74,11 @@ const electronHandler = {
       delete: (id: number): Promise<unknown> =>
         ipcRenderer.invoke('db:bills:delete', id),
     },
+    cart: {
+      get: (): Promise<unknown> => ipcRenderer.invoke('db:cart:get'),
+      save: (data: unknown): Promise<unknown> =>
+        ipcRenderer.invoke('db:cart:save', data),
+    },
   },
   print: {
     bill: (billId: number): Promise<unknown> =>
@@ -96,8 +103,10 @@ const electronHandler = {
       ipcRenderer.invoke('reports:summary', input),
   },
   products: {
-    barcodeBulk: (opts?: { search?: string; category?: string }): Promise<unknown> =>
-      ipcRenderer.invoke('products:barcode-bulk', opts),
+    barcodeBulk: (opts?: {
+      search?: string;
+      category?: string;
+    }): Promise<unknown> => ipcRenderer.invoke('products:barcode-bulk', opts),
   },
   settings: {
     getAll: (): Promise<unknown> => ipcRenderer.invoke('settings:get-all'),

@@ -11,6 +11,8 @@ type ConfirmDialogProps = {
   cancelLabel?: string;
   confirmVariant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   busy?: boolean;
+  /** Focus the confirm button on open, so Enter confirms */
+  focusConfirm?: boolean;
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
 };
@@ -23,6 +25,7 @@ export default function ConfirmDialog({
   cancelLabel = 'Cancel',
   confirmVariant = 'primary',
   busy = false,
+  focusConfirm = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -49,6 +52,9 @@ export default function ConfirmDialog({
             busy={busy}
             onClick={onConfirm}
             size="sm"
+            data-autofocus={focusConfirm || undefined}
+            // a held-down Enter must not confirm by itself
+            onKeyDown={(e) => e.repeat && e.preventDefault()}
           >
             {confirmLabel}
           </Button>

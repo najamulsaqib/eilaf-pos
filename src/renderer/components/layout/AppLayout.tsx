@@ -1,4 +1,5 @@
-import { ReactNode } from 'react';
+import CalculatorModal from '@components/common/CalculatorModal';
+import { ReactNode, useEffect, useState } from 'react';
 import Header from './Header';
 import Sidebar from './Sidebar';
 
@@ -11,11 +12,26 @@ export default function AppLayout({
   children,
   fullscreen = false,
 }: AppLayoutProps) {
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+
+  // F9 opens and closes the calculator on every screen
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'F9') return;
+      e.preventDefault();
+      setCalculatorOpen(
+        (open) => !open && !document.querySelector('[role="dialog"]'),
+      );
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   return (
     <div className="flex h-screen bg-surface-raised border border-edge">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
+        <Header onOpenCalculator={() => setCalculatorOpen(true)} />
         <main
           className={
             fullscreen ? 'flex-1 overflow-hidden' : 'flex-1 overflow-auto'
@@ -32,6 +48,10 @@ export default function AppLayout({
           </div>
         </main>
       </div>
+      <CalculatorModal
+        isOpen={calculatorOpen}
+        onClose={() => setCalculatorOpen(false)}
+      />
     </div>
   );
 }

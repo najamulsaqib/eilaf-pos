@@ -171,7 +171,11 @@
     "firstPage": "First page",
     "lastPage": "Last page"
   },
+  "calculator": { "title": "Calculator" },
   "pos": {
+    "confirmBillTitle": "Create bill?",
+    "confirmBillMessage": "Items: {{count}} · Total: {{total}}. Press Enter to create, Esc to cancel.",
+    "shortcuts": "↑↓ choose · Enter add / create bill · F2 search · F3 customer · F4 discount · F6 custom item · F8 create bill · F9 calculator",
     "search": "Search products...",
     "allCategories": "All",
     "customItem": "Custom Item",

@@ -52,6 +52,12 @@ export default function CustomItemModal({
           value={customName}
           onChange={(e) => onCustomNameChange(e.target.value)}
           placeholder={t('pos.customItemNamePlaceholder')}
+          data-autofocus
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.repeat) return;
+            e.preventDefault();
+            document.getElementById('custom-price')?.focus();
+          }}
         />
         <TextField
           id="custom-price"
@@ -62,6 +68,11 @@ export default function CustomItemModal({
           onChange={(e) => onCustomPriceChange(e.target.value)}
           placeholder="0"
           prefix="Rs"
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.repeat) return;
+            e.preventDefault();
+            onAdd();
+          }}
         />
       </div>
     </Modal>

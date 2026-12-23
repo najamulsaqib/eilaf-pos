@@ -1,10 +1,12 @@
-import { CSSProperties } from 'react';
+import { CSSProperties, useEffect, useRef } from 'react';
 
 type ProductTileProps = {
   product: IProduct;
   onAdd: (product: IProduct) => void;
   formatCurrency: (value: number) => string;
   style?: CSSProperties;
+  /** Selected with the keyboard */
+  highlighted?: boolean;
 };
 
 function pricingOptionsFor(product: IProduct): IProductPricingOption[] {
@@ -30,17 +32,25 @@ export default function ProductTile({
   onAdd,
   formatCurrency,
   style,
+  highlighted = false,
 }: ProductTileProps) {
+  const ref = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (highlighted) ref.current?.scrollIntoView({ block: 'nearest' });
+  }, [highlighted]);
+
   const options = pricingOptionsFor(product);
   const defaultOption =
     options.find((option) => option.is_default === 1) ?? options[0];
 
   return (
     <button
+      ref={ref}
       type="button"
       onClick={() => onAdd(product)}
       style={style}
-      className="group flex cursor-pointer flex-col rounded-xl border border-edge bg-surface p-2.5 text-start transition-all hover:border-primary-500"
+      className={`group flex cursor-pointer flex-col rounded-xl border bg-surface p-2.5 text-start transition-all hover:border-primary-500 ${highlighted ? 'border-primary-500 ring-2 ring-primary-500' : 'border-edge'}`}
     >
       <p className="line-clamp-2 flex-1 text-sm font-bold leading-snug text-ink">
         {product.name}

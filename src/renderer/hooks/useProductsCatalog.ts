@@ -78,5 +78,7 @@ export function useProductsCatalog(init?: {
     orderBy,
     setOrderBy,
     reload: load,
+    /** true while the list does not yet match what was typed */
+    isStale: loading || search !== debouncedSearch,
   };
 }

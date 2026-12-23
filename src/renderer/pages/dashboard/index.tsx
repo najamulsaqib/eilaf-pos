@@ -20,7 +20,9 @@ import PricingOptionModal from '@pages/dashboard/components/PricingOptionModal';
 import ProductPagination from '@pages/dashboard/components/ProductPagination';
 import ProductTile from '@pages/dashboard/components/ProductTile';
 import ReceiptModal from '@pages/dashboard/components/ReceiptModal';
-import { useState } from 'react';
+import focusSearch from '@pages/dashboard/focus';
+import { productsApi } from '@services/db';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -63,6 +65,7 @@ export default function Dashboard() {
     setCategory: setActiveCategory,
     orderBy,
     setOrderBy,
+    isStale,
   } = useProductsCatalog();
 
   // Cart state
@@ -89,6 +92,12 @@ export default function Dashboard() {
   // Receipt modal
   const [receipt, setReceipt] = useState<IBill | null>(null);
   const [receiptCart, setReceiptCart] = useState<ICartItem[]>([]);
+
+  // Keyboard billing
+  const [highlight, setHighlight] = useState<number | null>(null);
+  const [focusLine, setFocusLine] = useState<ICartItem | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const activeIndex = highlight ?? (search.trim() ? 0 : null);
 
   const subtotal = cart.reduce((s, i) => s + i.price * i.quantity, 0);
   const discountAmt = Math.min(parseFloat(discount) || 0, subtotal);
@@ -140,6 +149,103 @@ export default function Dashboard() {
     setSelectedPricingQty('1');
   };
 
+  // Enter on a product: add it, then move to its quantity
+  const pickProduct = (p: IProduct, scanned: boolean) => {
+    const options = pricingOptionsFor(p);
+    addProduct(p);
+    // a scanner types the next barcode straight away, so stay on the search
+    if (options.length > 1 || scanned) return;
+    setFocusLine({
+      product_id: p.id,
+      name: p.name,
+      unit: options[0].unit,
+      price: options[0].price,
+      quantity: 1,
+    });
+  };
+
+  const handleSearchEnter = async () => {
+    const term = search.trim();
+    if (!term && highlight === null) {
+      if (cart.length > 0) setConfirmOpen(true);
+      return;
+    }
+
+    const exact = (list: IProduct[]) => list.find((p) => p.barcode === term);
+    setSearch('');
+    setHighlight(null);
+
+    let list = products;
+    // the list on screen lags behind fast typing and barcode scanners
+    if (term && isStale) {
+      try {
+        const result = await productsApi.catalog({
+          search: term,
+          category: activeCategory,
+          orderBy,
+        });
+        list = result.products;
+      } catch {
+        toast.error(t('common.error'));
+        return;
+      }
+    }
+
+    const scanned = highlight === null ? exact(list) : undefined;
+    const product = scanned ?? list[highlight ?? 0];
+    if (product) {
+      pickProduct(product, !!scanned);
+    } else {
+      toast.error(t('pos.noProducts'));
+      setSearch(term);
+    }
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (products.length === 0) return;
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      const next = activeIndex === null ? 0 : activeIndex + step;
+      setHighlight(Math.max(0, Math.min(products.length - 1, next)));
+    } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      if (!e.repeat) handleSearchEnter();
+    } else if (e.key === 'Escape') {
+      setSearch('');
+      setHighlight(null);
+    }
+  };
+
+  useEffect(() => {
+    focusSearch();
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"]')) return;
+      const createBill =
+        e.key === 'F8' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey));
+      const fields: Record<string, string> = {
+        F2: 'pos-search',
+        F3: 'cart-customer',
+        F4: 'cart-discount',
+      };
+      if (createBill && cart.length > 0) {
+        e.preventDefault();
+        if (!e.repeat) setConfirmOpen(true);
+      } else if (fields[e.key]) {
+        e.preventDefault();
+        document.getElementById(fields[e.key])?.focus();
+      } else if (e.key === 'F6') {
+        e.preventDefault();
+        setCustomOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [cart.length]);
+
   const changeQty = (idx: number, delta: number) => {
     setCart((prev) => {
       const step = prev[idx]?.allows_decimal ? 0.25 : 1;
@@ -183,6 +289,12 @@ export default function Dashboard() {
       ...prev,
       { name: customName.trim(), unit: 'piece', price, quantity: 1 },
     ]);
+    setFocusLine({
+      name: customName.trim(),
+      unit: 'piece',
+      price,
+      quantity: 1,
+    });
     setCustomName('');
     setCustomPrice('');
     setCustomOpen(false);
@@ -240,9 +352,14 @@ export default function Dashboard() {
             <div className="relative flex-1">
               <MagnifyingGlassIcon className="absolute inset-s-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-ghost pointer-events-none" />
               <input
+                id="pos-search"
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setHighlight(null);
+                }}
+                onKeyDown={handleSearchKeyDown}
                 placeholder={t('pos.search')}
                 className="w-full ps-9 pe-10 py-2 text-sm border border-edge bg-surface text-ink placeholder:text-ink-ghost rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
@@ -277,13 +394,20 @@ export default function Dashboard() {
             </button>
           </div>
 
+          <p className="shrink-0 px-4 pb-2 text-xs text-ink-faint">
+            {t('pos.shortcuts')}
+          </p>
+
           {/* Category pills */}
           <div className="shrink-0 flex items-center gap-1.5 px-4 pb-2.5 overflow-x-auto">
             {(['', ...allCategories] as string[]).map((cat) => (
               <button
                 key={cat || '__all__'}
                 type="button"
-                onClick={() => setActiveCategory(cat)}
+                onClick={() => {
+                  setActiveCategory(cat);
+                  setHighlight(null);
+                }}
                 className={`shrink-0 px-3.5 py-1 text-xs font-semibold rounded-full transition-all cursor-pointer ${
                   activeCategory === cat
                     ? 'bg-primary-600 text-white shadow-sm'
@@ -321,6 +445,7 @@ export default function Dashboard() {
                     key={p.id}
                     product={p}
                     onAdd={addProduct}
+                    highlighted={idx === activeIndex}
                     formatCurrency={fmt}
                     style={{
                       animation: `slideUpFade 500ms cubic-bezier(0.16, 1, 0.3, 1) ${idx * 10}ms both`,
@@ -368,6 +493,12 @@ export default function Dashboard() {
           onSetItemQty={setItemQty}
           onRemoveItem={removeItem}
           onBillCreated={handleCreateBill}
+          confirmOpen={confirmOpen}
+          onConfirmOpenChange={(open) => {
+            setConfirmOpen(open);
+            if (!open) focusSearch();
+          }}
+          focusLine={focusLine}
         />
       </div>
 
@@ -400,7 +531,11 @@ export default function Dashboard() {
         isOpen={!!receipt}
         receipt={receipt}
         receiptCart={receiptCart}
-        onClose={() => setReceipt(null)}
+        onClose={() => {
+          setReceipt(null);
+          focusSearch();
+        }}
+        keyboardPrint
         formatCurrency={fmt}
       />
     </AppLayout>

@@ -1,4 +1,7 @@
+import ConfirmDialog from '@components/ui/ConfirmDialog';
 import IconButton from '@components/ui/IconButton';
+import QtyInput from '@pages/dashboard/components/QtyInput';
+import focusSearch from '@pages/dashboard/focus';
 import { MinusIcon, PlusIcon } from '@heroicons/react/20/solid';
 import {
   DocumentTextIcon,
@@ -7,7 +10,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { billsApi } from '@services/db';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -25,6 +28,10 @@ type CartPanelProps = {
   onSetItemQty: (idx: number, value: string) => void;
   onRemoveItem: (idx: number) => void;
   onBillCreated: (bill: IBill, receiptCart: ICartItem[]) => void;
+  confirmOpen: boolean;
+  onConfirmOpenChange: (open: boolean) => void;
+  /** Line whose quantity should get the keyboard focus */
+  focusLine: ICartItem | null;
 };
 
 function fmt(n: number) {
@@ -50,12 +57,37 @@ export default function CartPanel({
   onSetItemQty,
   onRemoveItem,
   onBillCreated,
+  confirmOpen,
+  onConfirmOpenChange,
+  focusLine,
 }: CartPanelProps) {
   const { t } = useTranslation();
   const [creating, setCreating] = useState(false);
 
+  useEffect(() => {
+    if (!focusLine) return undefined;
+    const idx = cart
+      .map(
+        (i) =>
+          i.product_id === focusLine.product_id &&
+          i.name === focusLine.name &&
+          i.unit === focusLine.unit &&
+          i.price === focusLine.price,
+      )
+      .lastIndexOf(true);
+    // after any closing modal has handed the focus back
+    const timer = setTimeout(() => {
+      const input = document.getElementById(`cart-qty-${idx}`);
+      input?.focus();
+      input?.scrollIntoView({ block: 'nearest' });
+    }, 50);
+    return () => clearTimeout(timer);
+    // only when a new line is picked, not on every cart change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusLine]);
+
   const handleCreateBill = async () => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || creating) return;
     setCreating(true);
     try {
       const snapshot = [...cart];
@@ -70,6 +102,7 @@ export default function CartPanel({
     } catch {
       toast.error(t('pos.billError'));
     } finally {
+      onConfirmOpenChange(false);
       setCreating(false);
     }
   };
@@ -98,8 +131,10 @@ export default function CartPanel({
         <div className="relative">
           <UserIcon className="pointer-events-none absolute inset-s-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-ghost" />
           <input
+            id="cart-customer"
             type="text"
             value={customerName}
+            onKeyDown={(e) => e.key === 'Enter' && focusSearch()}
             onChange={(e) => onCustomerNameChange(e.target.value)}
             placeholder={t('pos.customer')}
             className="w-full rounded-xl border border-edge bg-surface-muted py-2 pe-3 ps-9 text-sm text-ink placeholder:text-ink-ghost focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -155,18 +190,18 @@ export default function CartPanel({
                 <div className="flex items-center gap-1">
                   <IconButton
                     icon={MinusIcon}
-                    onClick={() => onRemoveItem(idx)}
+                    onClick={() => onChangeQty(idx, -1)}
                     className="shrink-0 bg-ink-ghost! text-button-on-dark!"
                     aria-label={t('common.delete')}
                     size="sm"
                   />
-                  <input
-                    type="number"
-                    min={item.allows_decimal ? '0.01' : '1'}
-                    step={item.allows_decimal ? '0.25' : '1'}
+                  <QtyInput
+                    id={`cart-qty-${idx}`}
                     value={fmtQty(item.quantity)}
-                    onChange={(e) => onSetItemQty(idx, e.target.value)}
-                    className="w-14 h-7 rounded-lg border border-edge bg-surface px-1 py-1 text-center text-sm font-bold text-ink focus:outline-none focus:ring-1 focus:ring-primary-400"
+                    allowsDecimal={!!item.allows_decimal}
+                    onCommit={(value) => onSetItemQty(idx, value)}
+                    onRemove={() => onRemoveItem(idx)}
+                    onDone={focusSearch}
                   />
                   <IconButton
                     icon={PlusIcon}
@@ -196,9 +231,11 @@ export default function CartPanel({
             {t('pos.discount')}
           </span>
           <input
+            id="cart-discount"
             type="number"
             min="0"
             value={discount}
+            onKeyDown={(e) => e.key === 'Enter' && focusSearch()}
             onChange={(e) => onDiscountChange(e.target.value)}
             placeholder="0"
             className="flex-1 rounded-xl border border-edge bg-surface-muted px-3 py-1.5 text-end text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -225,12 +262,27 @@ export default function CartPanel({
         <button
           type="button"
           disabled={cart.length === 0 || creating}
-          onClick={handleCreateBill}
+          onClick={() => onConfirmOpenChange(true)}
           className="w-full cursor-pointer rounded-2xl bg-primary-600 py-3 text-sm font-bold text-button-on-dark shadow-sm transition-all hover:bg-primary-700 active:scale-95 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-faint"
         >
           {creating ? '…' : t('pos.createBill')}
         </button>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        title={t('pos.confirmBillTitle')}
+        message={t('pos.confirmBillMessage', {
+          count: cart.length,
+          total: fmt(total),
+        })}
+        confirmLabel={t('pos.createBill')}
+        cancelLabel={t('common.cancel')}
+        focusConfirm
+        busy={creating}
+        onConfirm={handleCreateBill}
+        onCancel={() => onConfirmOpenChange(false)}
+      />
     </div>
   );
 }

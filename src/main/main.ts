@@ -47,7 +47,6 @@ initSchema();
 registerProductHandlers();
 registerBillHandlers();
 registerCartHandlers();
-registerCartHandlers();
 registerSettingsHandlers();
 registerReportsHandlers();
 registerUpdaterHandlers();

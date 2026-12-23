@@ -33,6 +33,8 @@ type ReceiptModalProps = {
   formatCurrency: (n: number) => string;
   loading?: boolean;
   onDelete?: () => Promise<void>;
+  /** For a new bill: Enter prints it and closes the window */
+  keyboardPrint?: boolean;
 };
 
 export default function ReceiptModal({
@@ -43,6 +45,7 @@ export default function ReceiptModal({
   formatCurrency,
   loading = false,
   onDelete,
+  keyboardPrint = false,
 }: ReceiptModalProps) {
   const { t } = useTranslation();
   const [printing, setPrinting] = useState(false);
@@ -54,6 +57,7 @@ export default function ReceiptModal({
     setPrinting(true);
     try {
       await printApi.bill(receipt.id);
+      if (keyboardPrint) onClose();
     } catch {
       toast.error(t('common.error'));
     } finally {
@@ -122,6 +126,8 @@ export default function ReceiptModal({
                     icon={PrinterIcon}
                     busy={printing}
                     onClick={handlePrint}
+                    data-autofocus={keyboardPrint || undefined}
+                    onKeyDown={(e) => e.repeat && e.preventDefault()}
                   >
                     {t('bills.print')}
                   </Button>

@@ -77,6 +77,25 @@ export default function PricingOptionModal({
           step={selectedPricingOption?.allows_decimal === 1 ? '0.25' : '1'}
           value={selectedPricingQty}
           onChange={(e) => onPricingQtyChange(e.target.value)}
+          data-autofocus
+          onFocus={(e) => e.target.select()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.repeat) {
+              e.preventDefault();
+              onConfirm();
+            }
+            // arrows switch the pricing option instead of stepping the number
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              const current = pricingOptions.findIndex(
+                (o) => o.value === selectedPricingId,
+              );
+              const step = e.key === 'ArrowUp' ? -1 : 1;
+              const count = pricingOptions.length;
+              const next = pricingOptions[(current + step + count) % count];
+              if (next) onPricingIdChange(next.value);
+            }
+          }}
         />
       </div>
     </Modal>

@@ -171,7 +171,11 @@
     "firstPage": "پہلا صفحہ",
     "lastPage": "آخری صفحہ"
   },
+  "calculator": { "title": "کیلکولیٹر" },
   "pos": {
+    "confirmBillTitle": "بل بنائیں؟",
+    "confirmBillMessage": "اشیاء: {{count}} · کل: {{total}}۔ بنانے کے لیے Enter، منسوخ کرنے کے لیے Esc دبائیں۔",
+    "shortcuts": "↑↓ انتخاب · Enter شامل کریں / بل بنائیں · F2 تلاش · F3 گاہک · F4 رعایت · F6 اپنی آئٹم · F8 بل بنائیں · F9 کیلکولیٹر",
     "search": "مصنوعات تلاش کریں",
     "allCategories": "سب",
     "customItem": "خصوصی آئٹم",

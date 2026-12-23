@@ -56,16 +56,16 @@ export default class MenuBuilder {
 
   buildDarwinTemplate(): MenuItemConstructorOptions[] {
     const subMenuAbout: DarwinMenuItemConstructorOptions = {
-      label: 'Eilaf pos',
+      label: 'Eilaf POS',
       submenu: [
         {
-          label: 'About Eilaf pos',
+          label: 'About Eilaf POS',
           click: () => {
             dialog
               .showMessageBox(this.mainWindow, {
                 type: 'info',
-                title: 'About Eilaf pos',
-                message: 'Eilaf pos Consultancy',
+                title: 'About Eilaf POS',
+                message: 'Eilaf POS',
                 detail: `Version: ${app.getVersion()}
 Platform: ${process.platform}-${process.arch}
 Electron: ${process.versions.electron}
@@ -73,7 +73,7 @@ Chrome: ${process.versions.chrome}
 Node.js: ${process.versions.node}
 V8: ${process.versions.v8}
 
-A desktop application built with Electron and React, designed to help tax consultants manage their clients and tax-related tasks efficiently.
+An offline point of sale app for billing, products and sales reports.
 
 📧 Support: 1najamulsaqib@gmail.com
 🌐 Website: https://najamulsaqib.me
@@ -82,8 +82,7 @@ A desktop application built with Electron and React, designed to help tax consul
 
 © ${new Date().getFullYear()} Najam UL Saqib
 Licensed under MIT License
-
-Made with ❤️ using Electron + React + TypeScript`,
+`,
                 buttons: ['OK', 'Visit Website'],
               })
               .then((result) => {
@@ -109,7 +108,7 @@ Made with ❤️ using Electron + React + TypeScript`,
         // { label: 'Services', submenu: [] },
         // { type: 'separator' },
         {
-          label: 'Hide Eilaf pos',
+          label: 'Hide Eilaf POS',
           accelerator: 'Command+H',
           selector: 'hide:',
         },
@@ -212,16 +211,16 @@ Made with ❤️ using Electron + React + TypeScript`,
 
   buildDefaultTemplate(): MenuItemConstructorOptions[] {
     const subMenuAbout: MenuItemConstructorOptions = {
-      label: 'Eilaf pos',
+      label: 'Eilaf POS',
       submenu: [
         {
-          label: 'About Eilaf pos',
+          label: 'About Eilaf POS',
           click: () => {
             dialog
               .showMessageBox(this.mainWindow, {
                 type: 'info',
-                title: 'About Eilaf pos',
-                message: 'Eilaf pos App',
+                title: 'About Eilaf POS',
+                message: 'Eilaf POS',
                 detail: `Version: ${app.getVersion()}
 Platform: ${process.platform}-${process.arch}
 Electron: ${process.versions.electron}
@@ -229,7 +228,7 @@ Chrome: ${process.versions.chrome}
 Node.js: ${process.versions.node}
 V8: ${process.versions.v8}
 
-A desktop application built with Electron and React, designed to help tax consultants manage their clients and tax-related tasks efficiently.
+An offline point of sale app for billing, products and sales reports.
 
 📧 Support: 1najamulsaqib@gmail.com
 🌐 Website: https://najamulsaqib.me
@@ -238,8 +237,7 @@ A desktop application built with Electron and React, designed to help tax consul
 
 © ${new Date().getFullYear()} Najam UL Saqib
 Licensed under MIT License
-
-Made with ❤️ using Electron + React + TypeScript`,
+`,
                 buttons: ['OK', 'Visit Website'],
               })
               .then((result) => {

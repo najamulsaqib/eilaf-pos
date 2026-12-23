@@ -1,12 +1,11 @@
 {
   "name": "eilaf-pos",
   "version": "0.1.0-beta.2",
-  "description": "A foundation for scalable desktop apps",
+  "description": "Eilaf POS",
   "license": "MIT",
   "author": {
-    "name": "Electron React Boilerplate Maintainers",
-    "email": "electronreactboilerplate@gmail.com",
-    "url": "https://github.com/eilaf-pos"
+    "name": "Eilaf Labs",
+    "url": "https://github.com/najamulsaqib/eilaf-pos"
   },
   "main": "./dist/main/main.js",
   "scripts": {
@@ -15,6 +14,7 @@
     "link-modules": "node -r ts-node/register ../../.erb/scripts/link-modules.ts"
   },
   "dependencies": {
-    "better-sqlite3": "^12.8.0"
+    "better-sqlite3": "^12.8.0",
+    "pdf-to-printer": "^5.8.1"
   }
 }

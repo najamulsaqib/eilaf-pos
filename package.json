@@ -183,11 +183,16 @@
     "webpack-merge": "^6.0.1"
   },
   "build": {
-    "productName": "ElectronReact",
-    "appId": "org.erb.ElectronReact",
+    "productName": "Eilaf POS",
+    "appId": "com.eilaflabs.pos",
+    "copyright": "Copyright © 2026 Eilaf Labs",
+    "artifactName": "Eilaf-POS-${version}-${arch}.${ext}",
     "asar": true,
     "afterSign": ".erb/scripts/notarize.js",
-    "asarUnpack": "**\\*.{node,dll}",
+    "asarUnpack": [
+      "**\\*.{node,dll}",
+      "**/pdf-to-printer/dist/*.exe"
+    ],
     "files": [
       "dist",
       "node_modules",
@@ -234,7 +239,7 @@
       "target": [
         "AppImage"
       ],
-      "category": "Development"
+      "category": "Office"
     },
     "directories": {
       "app": "release/app",
@@ -246,12 +251,9 @@
     ],
     "publish": {
       "provider": "github",
-      "owner": "eilaf-pos",
+      "owner": "najamulsaqib",
       "repo": "eilaf-pos"
     }
-  },
-  "collective": {
-    "url": "https://opencollective.com/eilaf-pos-594"
   },
   "devEngines": {
     "runtime": {

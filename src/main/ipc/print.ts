@@ -1,5 +1,6 @@
-import { ipcMain, BrowserWindow, dialog, shell } from 'electron';
+import { app, ipcMain, BrowserWindow, dialog, shell } from 'electron';
 import fs from 'fs';
+import path from 'path';
 import bwipjs from 'bwip-js';
 import { getDb } from '../db/database';
 import { getLogoDataUri } from './logo';
@@ -24,6 +25,11 @@ function getSettings(): Record<string, string> {
   return s;
 }
 
+/** Puts a phone number on its own line. Expects already-escaped text. */
+function phoneOnNewLine(text: string): string {
+  return text.replace(/(\S)\s+(\+?\d[\d ()-]{7,}\d)/g, '$1<br>$2');
+}
+
 type PrintPageSize = 'A4' | 'receipt' | 'default';
 
 // 80mm thermal roll; page height follows the content so it stays on one page
@@ -39,7 +45,11 @@ async function receiptPageSize(win: BrowserWindow) {
   const height = Math.ceil(px * MICRONS_PER_PX) + 10000;
   return {
     width: 80000,
-    height: Math.min(Math.max(height, 30000), 3276000),
+    // on Windows a page wider than tall would be auto-rotated by the PDF printer
+    height: Math.min(
+      Math.max(height, process.platform === 'win32' ? 90000 : 30000),
+      3276000,
+    ),
   };
 }
 
@@ -63,6 +73,10 @@ function printHtml(
   html: string,
   pageSize: PrintPageSize = 'receipt',
 ): Promise<void> {
+  // Silent printing with a custom page size fails on Windows; print a PDF instead
+  if (process.platform === 'win32' && pageSize === 'receipt') {
+    return printReceiptPdf(html);
+  }
   return new Promise((resolve, reject) => {
     const win = new BrowserWindow({
       show: false,
@@ -135,6 +149,29 @@ function printHtml(
       );
     });
   });
+}
+
+async function printReceiptPdf(html: string): Promise<void> {
+  const file = path.join(app.getPath('temp'), `receipt-${Date.now()}.pdf`);
+  await savePdf(html, 'receipt', file);
+  try {
+    // loaded here because the package is only needed (and works) on Windows
+    const { print } = require('pdf-to-printer');
+    await print(file, { scale: 'noscale' });
+  } catch {
+    // Fall back to PDF save when no printer is available
+    const { filePath, canceled } = await dialog.showSaveDialog({
+      title: 'Save as PDF',
+      defaultPath: `receipt-${Date.now()}.pdf`,
+      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+    });
+    if (!canceled && filePath) {
+      fs.copyFileSync(file, filePath);
+      shell.openPath(filePath);
+    }
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
 }
 
 async function savePdf(
@@ -248,8 +285,8 @@ function billHtml(
     ${bill.discount ? `<tr><td class="label">Discount</td><td style="text-align:right">-${formatCurrency(bill.discount)}</td></tr>` : ''}
     <tr class="grand"><td>TOTAL</td><td style="text-align:right">${formatCurrency(bill.total)}</td></tr>
   </table>
-  ${footer ? `<hr/><p class="footer">${esc(footer)}</p>` : ''}
-  <p class="credit">${DEVELOPER_CREDIT}</p>
+  ${footer ? `<hr/><p class="footer">${phoneOnNewLine(esc(footer))}</p>` : ''}
+  <p class="credit">${phoneOnNewLine(DEVELOPER_CREDIT)}</p>
   </body></html>`;
 }
 
@@ -463,7 +500,7 @@ function reportReceiptHtml(
   <hr/>`
       : ''
   }
-  <p class="credit">${DEVELOPER_CREDIT}</p>
+  <p class="credit">${phoneOnNewLine(DEVELOPER_CREDIT)}</p>
   </body></html>`;
 }
 

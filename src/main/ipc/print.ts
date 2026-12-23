@@ -58,7 +58,9 @@ async function receiptPageSize(win: BrowserWindow) {
 
 // Thermal overrides: fit the 72mm printable width, with large solid black text
 const RECEIPT_CSS = `
-    body { box-sizing: border-box; max-width: none; padding: 0 ${RECEIPT_SIDE_PADDING_MM}mm 8mm; font-size: 14px; font-weight: bold; }
+    body { box-sizing: border-box; max-width: none; padding: 0 ${RECEIPT_SIDE_PADDING_MM}mm; font-size: 14px; font-weight: bold; }
+    /* thermal drivers drop trailing blank paper, so a dot ends the bottom space */
+    body::after { content: '.'; display: block; margin-top: 8mm; text-align: center; font-size: 10px; line-height: 1; }
     * { color: #000 !important; }
     h1 { font-size: 18px; }
     .sub, .footer, th { font-size: 12px; }
